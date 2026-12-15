@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { BOARD_SIZES, usePreviewScale, type BoardSizeKey } from './lib/sizes'
 import { getTheme } from './themes'
 import type { BoardGoal, BoardPhoto } from './themes/types'
+import { AdjustContext, type AdjustContextValue } from './themes/common'
 
 interface Props {
   themeId: string
@@ -30,7 +31,7 @@ function useWidth(ref: React.RefObject<HTMLElement>) {
 }
 
 /** Scaled visible preview of the same full-size component that export uses. */
-export function BoardPreview(props: Props) {
+export function BoardPreview({ adjust, ...props }: Props & { adjust?: Omit<AdjustContextValue, 'scale'> }) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
   const scale = usePreviewScale(props.sizeKey, width)
@@ -39,7 +40,13 @@ export function BoardPreview(props: Props) {
     <div ref={box} style={{ width: '100%' }}>
       <div style={{ width: s.width * scale, height: s.height * scale, overflow: 'hidden', borderRadius: 12, boxShadow: '0 8px 30px rgba(0,0,0,.15)' }}>
         <div style={{ width: s.width, height: s.height, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-          <Board {...props} />
+          {adjust ? (
+            <AdjustContext.Provider value={{ ...adjust, scale }}>
+              <Board {...props} />
+            </AdjustContext.Provider>
+          ) : (
+            <Board {...props} />
+          )}
         </div>
       </div>
     </div>

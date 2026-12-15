@@ -1,7 +1,8 @@
 import type { BoardSizeKey } from '../lib/sizes'
+import type { Crop } from '../themes/crop'
 
 export type Path = 'goals' | 'photos_only'
-export type StepId = 'welcome' | 'areas' | 'goals' | 'photos' | 'template' | 'size' | 'download' | 'optin'
+export type StepId = 'welcome' | 'areas' | 'goals' | 'photos' | 'template' | 'size' | 'adjust' | 'download' | 'optin'
 
 export const AREAS = ['Career', 'Money', 'Health', 'Family', 'Learning', 'Travel', 'Home', 'Other'] as const
 export const MAX_AREAS = 3
@@ -17,6 +18,8 @@ export interface WizardState {
   sizeKey: BoardSizeKey
   /** Secret link key of the board saved online (kept in this browser so it can be deleted later). */
   boardSecretKey: string | null
+  /** Per-photo drag and zoom chosen in the Adjust step. */
+  crops: Record<string, Crop>
 }
 
 export const initialState: WizardState = {
@@ -28,12 +31,13 @@ export const initialState: WizardState = {
   templateId: 'bento',
   sizeKey: 'story',
   boardSecretKey: null,
+  crops: {},
 }
 
 /** Step order for each path lives in one place. */
 export const STEP_ORDER: Record<Path, StepId[]> = {
-  goals: ['welcome', 'areas', 'goals', 'photos', 'template', 'size', 'download', 'optin'],
-  photos_only: ['welcome', 'photos', 'template', 'size', 'download'],
+  goals: ['welcome', 'areas', 'goals', 'photos', 'template', 'size', 'adjust', 'download', 'optin'],
+  photos_only: ['welcome', 'photos', 'template', 'size', 'adjust', 'download'],
 }
 
 export const stepsFor = (path: Path | null): StepId[] => (path ? STEP_ORDER[path] : ['welcome'])
@@ -48,6 +52,8 @@ export type Action =
   | { type: 'setPhotos'; ids: string[] }
   | { type: 'setTemplate'; id: string }
   | { type: 'setSize'; key: BoardSizeKey }
+  | { type: 'setCrop'; id: string; crop: Crop }
+  | { type: 'resetCrop'; id: string }
   | { type: 'setBoardKey'; key: string | null }
   | { type: 'reset' }
   | { type: 'hydrate'; state: WizardState }
@@ -78,8 +84,17 @@ export function reducer(s: WizardState, a: Action): WizardState {
     }
     case 'setGoal':
       return { ...s, goals: { ...s.goals, [a.area]: a.text.slice(0, MAX_GOAL_LEN) } }
-    case 'setPhotos':
-      return { ...s, photoIds: a.ids }
+    case 'setPhotos': {
+      const crops = Object.fromEntries(Object.entries(s.crops).filter(([id]) => a.ids.includes(id)))
+      return { ...s, photoIds: a.ids, crops }
+    }
+    case 'setCrop':
+      return { ...s, crops: { ...s.crops, [a.id]: a.crop } }
+    case 'resetCrop': {
+      const crops = { ...s.crops }
+      delete crops[a.id]
+      return { ...s, crops }
+    }
     case 'setTemplate':
       return { ...s, templateId: a.id }
     case 'setSize':

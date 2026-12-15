@@ -6,6 +6,7 @@ import { forgetPhotoUrl, usePhotos } from '../lib/usePhotos'
 import { BOARD_SIZES, SIZE_KEYS } from '../lib/sizes'
 import { THEMES } from '../themes'
 import { Board, BoardPreview } from '../BoardStage'
+import { zoomCrop, DEFAULT_CROP, MAX_ZOOM, MIN_ZOOM } from '../themes/crop'
 import type { BoardGoal } from '../themes/types'
 
 interface P {
@@ -15,6 +16,9 @@ interface P {
 
 export const goalList = (s: WizardState): BoardGoal[] =>
   s.path === 'goals' ? s.areas.map((a) => ({ area: a, text: (s.goals[a] ?? '').trim() })).filter((g) => g.text) : []
+
+/** Photos with the crop chosen in the Adjust step applied. */
+export const withCrops = <T extends { id: string }>(photos: T[], crops: WizardState['crops']) => photos.map((p) => ({ ...p, crop: crops[p.id] }))
 
 const btn = 'rounded-xl px-4 py-3 font-semibold'
 
@@ -146,7 +150,7 @@ export function Template({ s, d }: P) {
       <div className="grid grid-cols-2 gap-3">
         {THEMES.map((t) => (
           <button key={t.id} data-testid={`theme-${t.id}`} aria-pressed={s.templateId === t.id} onClick={() => d({ type: 'setTemplate', id: t.id })} className={`rounded-xl border-2 p-2 text-left ${s.templateId === t.id ? 'border-stone-900' : 'border-transparent bg-white'}`}>
-            <BoardPreview themeId={t.id} photos={photos} goals={goals} sizeKey="story" showText={s.path === 'goals'} />
+            <BoardPreview themeId={t.id} photos={withCrops(photos, s.crops)} goals={goals} sizeKey="story" showText={s.path === 'goals'} />
             <div className="mt-1 text-sm font-semibold">{t.name}</div>
           </button>
         ))}
@@ -170,6 +174,46 @@ export function Size({ s, d }: P) {
       {s.sizeKey === 'a4' && small > 0 && (
         <p role="status" className="text-sm text-amber-700">{small} photo(s) are low resolution and may look soft in an A4 print.</p>
       )}
+    </div>
+  )
+}
+
+export function Adjust({ s, d }: P) {
+  const { photos } = usePhotos(s.photoIds)
+  const [selected, setSelected] = useState<string | null>(null)
+  const goals = goalList(s)
+  const crop = (selected && s.crops[selected]) || DEFAULT_CROP
+  return (
+    <div className="space-y-3">
+      <h2 className="text-xl font-bold">Adjust your photos</h2>
+      <p className="text-sm text-stone-600">Tap a photo, then drag it to choose what shows. If it will not move, zoom in first: a photo that already fits its frame has nothing to slide.</p>
+      <BoardPreview
+        themeId={s.templateId}
+        photos={withCrops(photos, s.crops)}
+        goals={goals}
+        sizeKey={s.sizeKey}
+        showText={s.path === 'goals'}
+        adjust={{ selectedId: selected, onSelect: setSelected, onCrop: (id, c) => d({ type: 'setCrop', id, crop: c }) }}
+      />
+      <div className="space-y-2 rounded-xl bg-white p-3">
+        <label className="block text-sm font-semibold" htmlFor="zoom">Zoom</label>
+        <input
+          id="zoom"
+          data-testid="zoom"
+          type="range"
+          min={MIN_ZOOM}
+          max={MAX_ZOOM}
+          step={0.05}
+          value={crop.zoom}
+          disabled={!selected}
+          onChange={(e) => selected && d({ type: 'setCrop', id: selected, crop: zoomCrop(crop, Number(e.target.value)) })}
+          className="w-full"
+        />
+        <button data-testid="reset-photo" disabled={!selected} onClick={() => selected && d({ type: 'resetCrop', id: selected })} className="rounded-lg border px-3 py-2 text-sm font-semibold disabled:opacity-40">
+          Reset this photo
+        </button>
+        {!selected && <p className="text-xs text-stone-500">Select a photo first.</p>}
+      </div>
     </div>
   )
 }

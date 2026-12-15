@@ -1,11 +1,14 @@
 import type { ComponentType } from 'react'
 import type { BoardSize } from '../lib/sizes'
+import type { Crop } from './crop'
 
 export interface BoardPhoto {
   id: string
   url: string
   width: number
   height: number
+  /** Where the photo sits inside its tile. Default: centred, no zoom. */
+  crop?: Crop
 }
 export interface BoardGoal {
   area: string

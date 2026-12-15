@@ -4,7 +4,7 @@ import { clearPhotos } from '../lib/photoStore'
 import { forgetPhotoUrl } from '../lib/usePhotos'
 import { logEvent } from '../lib/events'
 import type { EventStep } from '../shared/rules'
-import { Areas, Goals, Photos, Size, Template, Welcome } from './Steps'
+import { Adjust, Areas, Goals, Photos, Size, Template, Welcome } from './Steps'
 import { Download } from './Download'
 import { OptIn } from './OptIn'
 
@@ -15,13 +15,13 @@ function enteredEvent(step: StepId, path: 'goals' | 'photos_only' | null): Event
     case 'photos': return path === 'photos_only' ? 'path_chosen' : 'goals_done'
     case 'template': return 'photos_added'
     case 'size': return 'template_chosen'
-    case 'download': return 'size_chosen'
+    case 'adjust': return 'size_chosen'
     case 'optin': return 'optin_shown'
     default: return null
   }
 }
 
-const VIEWS: Record<StepId, typeof Welcome> = { welcome: Welcome, areas: Areas, goals: Goals, photos: Photos, template: Template, size: Size, download: Download, optin: OptIn }
+const VIEWS: Record<StepId, typeof Welcome> = { welcome: Welcome, areas: Areas, goals: Goals, photos: Photos, template: Template, size: Size, adjust: Adjust, download: Download, optin: OptIn }
 
 export function Wizard() {
   const [s, d] = useReducer(reducer, undefined, loadState)

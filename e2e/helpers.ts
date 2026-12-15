@@ -11,7 +11,11 @@ export async function addFixturePhotos(page: Page, n: number) {
       c.width = w
       c.height = h
       const g = c.getContext('2d')!
-      g.fillStyle = `hsl(${i * 40},70%,50%)`
+      const grad = g.createLinearGradient(0, 0, w, h)
+      grad.addColorStop(0, `hsl(${i * 40},80%,50%)`)
+      grad.addColorStop(0.5, `hsl(${i * 40 + 120},80%,40%)`)
+      grad.addColorStop(1, `hsl(${i * 40 + 240},80%,60%)`)
+      g.fillStyle = grad
       g.fillRect(0, 0, w, h)
       const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), 'image/jpeg', 0.7))
       dt.items.add(new File([blob], `p${i}.jpg`, { type: 'image/jpeg' }))

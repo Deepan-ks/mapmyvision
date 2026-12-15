@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Action, WizardState } from './state'
-import { goalList } from './Steps'
+import { goalList, withCrops } from './Steps'
 import { usePhotos } from '../lib/usePhotos'
 import { BoardPreview, ExportNode } from '../BoardStage'
 import { downloadBlob, exportBoard, exportFilename } from '../lib/exportBoard'
@@ -23,6 +23,7 @@ export function Download({ s, d }: { s: WizardState; d: (a: Action) => void }) {
   const [save, setSave] = useState(false)
   const [saveMsg, setSaveMsg] = useState('')
   const goals = goalList(s)
+  const cropped = withCrops(photos, s.crops)
   const showText = s.path === 'goals'
 
   async function go() {
@@ -54,8 +55,8 @@ export function Download({ s, d }: { s: WizardState; d: (a: Action) => void }) {
   return (
     <div className="space-y-3">
       <h2 className="text-xl font-bold">Your board</h2>
-      <BoardPreview themeId={s.templateId} photos={photos} goals={goals} sizeKey={s.sizeKey} showText={showText} />
-      {photos.length > 0 && <ExportNode nodeRef={ref} themeId={s.templateId} photos={photos} goals={goals} sizeKey={s.sizeKey} showText={showText} />}
+      <BoardPreview themeId={s.templateId} photos={cropped} goals={goals} sizeKey={s.sizeKey} showText={showText} />
+      {photos.length > 0 && <ExportNode nodeRef={ref} themeId={s.templateId} photos={cropped} goals={goals} sizeKey={s.sizeKey} showText={showText} />}
       <label className="flex items-start gap-3 rounded-xl bg-white p-3 text-sm">
         <input data-testid="save-online" type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} className="mt-1 h-5 w-5" />
         <span>
