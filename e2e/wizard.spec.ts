@@ -223,3 +223,24 @@ test('crops are kept after a refresh and dropped when the photo is removed', asy
   await page.reload()
   await expect(page.locator('[data-tile]').first()).toHaveAttribute('data-crop-zoom', '2.50', { timeout: 15_000 })
 })
+
+test('reorder photos: moving a photo changes which one is Main, and the order survives a refresh', async ({ page }) => {
+  await page.getByTestId('path-photos').click()
+  await addFixturePhotos(page, 3)
+  await expect(page.getByTestId('photo-item')).toHaveCount(3, { timeout: 30_000 })
+  const ids = () => page.locator('[data-testid=photo-item] img').evaluateAll((els) => els.map((e) => (e as HTMLImageElement).src))
+  const before = await ids()
+  await expect(page.getByLabel('Move photo earlier').first()).toBeDisabled()
+  await page.getByLabel('Move photo earlier').nth(2).click() // third -> second
+  await page.getByLabel('Move photo earlier').nth(1).click() // now second -> first
+  const after = await ids()
+  expect(after[0]).toBe(before[2])
+  expect(after[1]).toBe(before[0])
+  await expect(page.getByTestId('photo-item').first()).toContainText('Main')
+  const savedOrder = () => page.evaluate(() => JSON.parse(localStorage.getItem('mmv:state:v1')!).photoIds as string[])
+  const orderBefore = await savedOrder()
+  await page.reload()
+  await expect(page.getByTestId('photo-item')).toHaveCount(3, { timeout: 15_000 })
+  expect(await savedOrder()).toEqual(orderBefore)
+  expect(new Set(orderBefore).size).toBe(3)
+})

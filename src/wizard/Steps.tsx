@@ -3,6 +3,7 @@ import { AREAS, MAX_AREAS, MAX_GOAL_LEN, type Action, type WizardState } from '.
 import { MAX_PHOTOS, processPhoto } from '../lib/photoProcess'
 import { addPhoto, removePhoto } from '../lib/photoStore'
 import { forgetPhotoUrl, usePhotos } from '../lib/usePhotos'
+import { moveItem } from '../lib/order'
 import { BOARD_SIZES, SIZE_KEYS } from '../lib/sizes'
 import { THEMES } from '../themes'
 import { Board, BoardPreview } from '../BoardStage'
@@ -124,16 +125,22 @@ export function Photos({ s, d }: P) {
   return (
     <div className="space-y-3">
       <h2 className="text-xl font-bold">Add your photos ({s.photoIds.length}/{MAX_PHOTOS})</h2>
+      <p className="text-sm text-stone-600">The first photo is the main one in most templates. Use the arrows to change the order.</p>
       <input ref={input} data-testid="photo-input" type="file" accept="image/*" multiple disabled={busy} onChange={(e) => onFiles(e.target.files)} className="block w-full" />
       {busy && <p role="status">Processing photos…</p>}
       {msg && <p role="alert" className="text-sm text-red-700">{msg}</p>}
       {missing.length > 0 && <p className="text-sm text-amber-700">{missing.length} photo(s) were not found and were dropped.</p>}
       <div className="grid grid-cols-3 gap-2">
-        {photos.map((p) => (
-          <div key={p.id} className="relative">
+        {photos.map((p, i) => (
+          <div key={p.id} className="relative" data-testid="photo-item">
             <img src={p.url} alt="" className="aspect-square w-full rounded-lg object-cover" />
-            {p.tooSmall && <span className="absolute bottom-1 left-1 rounded bg-amber-500 px-1 text-xs">Small</span>}
+            <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 text-xs text-white">{i === 0 ? 'Main' : i + 1}</span>
+            {p.tooSmall && <span className="absolute bottom-8 left-1 rounded bg-amber-500 px-1 text-xs">Small</span>}
             <button aria-label="Remove photo" onClick={() => remove(p.id)} className="absolute right-1 top-1 rounded-full bg-black/70 px-2 text-white">×</button>
+            <div className="mt-1 flex justify-between">
+              <button aria-label="Move photo earlier" disabled={i === 0} onClick={() => d({ type: 'setPhotos', ids: moveItem(s.photoIds, i, i - 1) })} className="rounded border px-3 py-1 disabled:opacity-30">←</button>
+              <button aria-label="Move photo later" disabled={i === photos.length - 1} onClick={() => d({ type: 'setPhotos', ids: moveItem(s.photoIds, i, i + 1) })} className="rounded border px-3 py-1 disabled:opacity-30">→</button>
+            </div>
           </div>
         ))}
       </div>
