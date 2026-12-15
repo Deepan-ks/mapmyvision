@@ -1,4 +1,3 @@
-import { ACCENTS, accentHex, type AccentKey } from '../lib/colour'
 import { useRef, useState, type ReactNode } from 'react'
 import { AREAS, MAX_AREAS, MAX_GOAL_LEN, type Action, type WizardState } from './state'
 import { MAX_PHOTOS, processPhoto } from '../lib/photoProcess'
@@ -191,53 +190,50 @@ export function Photos({ s, d }: StepProps) {
   )
 }
 
+const TEMPLATE_TAG: Record<string, string> = {
+  scrapbook: 'Handmade',
+  polaroid: 'Instant photos',
+  quiet: 'Minimal',
+  lifegrid: 'Whole life',
+  bento: 'Bold grid',
+  editorial: 'Magazine',
+  filmstrip: 'Film strip',
+}
+
 export function Template({ s, d }: StepProps) {
   const { photos } = usePhotos(s.photoIds)
   const goals = goalList(s)
+  const shown = withCrops(photos, s.crops)
+  // Two staggered columns, like a Pinterest feed.
+  const cols = [THEMES.filter((_, i) => i % 2 === 0), THEMES.filter((_, i) => i % 2 === 1)]
   return (
     <>
-      <Lead title="Choose a template">Previews use your own photos.</Lead>
-      <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-3 lg:-mx-8 lg:px-8" style={{ scrollbarWidth: 'none' }}>
-        {THEMES.map((t) => {
-          const on = s.templateId === t.id
-          return (
-            <button
-              key={t.id}
-              data-testid={`theme-${t.id}`}
-              aria-pressed={on}
-              onClick={() => d({ type: 'setTemplate', id: t.id })}
-              className={`press w-[58%] shrink-0 snap-center rounded-sheet p-2.5 text-left sm:w-56 ${on ? 'bg-print ring-2 ring-cobalt shadow-print' : 'bg-print/60 ring-1 ring-mist'}`}
-            >
-              <BoardPreview themeId={t.id} photos={withCrops(photos, s.crops)} goals={goals} sizeKey="story" showText={s.path === 'goals'} accent={accentHex(s.accent)} />
-              <span className="mt-2 flex items-center justify-between px-1 font-semibold">
-                {t.name}
-                {on && <Check width={18} height={18} className="text-cobalt" />}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-      {s.templateId === 'onecolour' && (
-        <div className="space-y-2" role="group" aria-label="Board colour">
-          <p className="font-semibold">Pick your colour</p>
-          <div className="flex flex-wrap gap-3">
-            {(Object.keys(ACCENTS) as AccentKey[]).map((k) => (
-              <button
-                key={k}
-                type="button"
-                data-testid={`accent-${k}`}
-                aria-label={ACCENTS[k].name}
-                aria-pressed={s.accent === k}
-                onClick={() => d({ type: 'setAccent', key: k })}
-                className={`press flex h-12 w-12 items-center justify-center rounded-full ring-offset-2 ring-offset-lightbox ${s.accent === k ? 'ring-2 ring-ink' : ''}`}
-                style={{ background: ACCENTS[k].hex }}
-              >
-                {s.accent === k && <Check width={20} height={20} className="text-white" />}
-              </button>
-            ))}
+      <Lead title="Choose a template">Previews use your own photos. You can change it later.</Lead>
+      <div className="grid grid-cols-2 items-start gap-3">
+        {cols.map((col, ci) => (
+          <div key={ci} className={`flex flex-col gap-4 ${ci === 1 ? 'mt-10' : ''}`}>
+            {col.map((t) => {
+              const on = s.templateId === t.id
+              return (
+                <button key={t.id} data-testid={`theme-${t.id}`} aria-pressed={on} onClick={() => d({ type: 'setTemplate', id: t.id })} className="press block w-full text-left">
+                  <span className={`relative block overflow-hidden rounded-[14px] transition-shadow ${on ? 'ring-[3px] ring-cobalt ring-offset-2 ring-offset-lightbox' : 'shadow-print'}`}>
+                    <BoardPreview themeId={t.id} photos={shown} goals={goals} sizeKey="story" showText={s.path === 'goals'} />
+                    {on && (
+                      <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-cobalt text-white shadow-print">
+                        <Check width={16} height={16} />
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-2 block px-0.5">
+                    <span className="block font-semibold leading-tight">{t.name}</span>
+                    <span className="block text-sm text-slate">{TEMPLATE_TAG[t.id]}</span>
+                  </span>
+                </button>
+              )
+            })}
           </div>
-        </div>
-      )}
+        ))}
+      </div>
     </>
   )
 }

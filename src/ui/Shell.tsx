@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronLeft, Eye } from './icons'
+import { ChevronLeft } from './icons'
 import { Button, IconButton } from './Button'
 
 interface ShellProps {
@@ -8,15 +8,13 @@ interface ShellProps {
   title: string
   onBack: () => void
   onStartOver: () => void
-  /** Shows the Preview button in the header when given. */
-  onPreview?: () => void
   /** Desktop only: the live board. Pass null on phones so it is not in the page at all. */
   pane: ReactNode | null
   dock: ReactNode | null
   children: ReactNode
 }
 
-export function Shell({ index, total, title, onBack, onStartOver, onPreview, pane, dock, children }: ShellProps) {
+export function Shell({ index, total, title, onBack, onStartOver, pane, dock, children }: ShellProps) {
   const [confirming, setConfirming] = useState(false)
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(420px,500px)_1fr]">
@@ -30,11 +28,6 @@ export function Shell({ index, total, title, onBack, onStartOver, onPreview, pan
               <span className="sr-only">Step {index + 1} of {total}: </span>
               {title}
             </p>
-            {onPreview && (
-              <Button variant="secondary" data-testid="preview" className="min-h-10 gap-1.5 px-3 text-sm" onClick={onPreview}>
-                <Eye width={18} height={18} /> Preview
-              </Button>
-            )}
             <Button variant="quiet" className="min-h-11 px-3 text-sm" onClick={() => setConfirming(true)}>
               Start over
             </Button>

@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import type { Action, WizardState } from './state'
-import { accentHex } from '../lib/colour'
 import { goalList, withCrops, type StepProps } from './Steps'
 import { usePhotos } from '../lib/usePhotos'
 import { ExportNode } from '../BoardStage'
@@ -66,7 +65,7 @@ export function Download({ s, d, stage }: StepProps & { d: (a: Action) => void }
         <p className="text-slate">{themeName}, {size.label.toLowerCase()}, {photos.length} {photos.length === 1 ? 'photo' : 'photos'}.</p>
       </div>
       {stage}
-      {photos.length > 0 && <ExportNode nodeRef={ref} themeId={s.templateId} photos={cropped} goals={goals} sizeKey={s.sizeKey} showText={showText} accent={accentHex(s.accent)} />}
+      {photos.length > 0 && <ExportNode nodeRef={ref} themeId={s.templateId} photos={cropped} goals={goals} sizeKey={s.sizeKey} showText={showText} />}
 
       <label className="flex min-h-14 items-start gap-3 rounded-control bg-print p-4 ring-1 ring-mist">
         <input data-testid="save-online" type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-cobalt" />

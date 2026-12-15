@@ -10,12 +10,11 @@ interface Props {
   goals: BoardGoal[]
   sizeKey: BoardSizeKey
   showText: boolean
-  accent?: string
 }
 
-export function Board({ themeId, photos, goals, sizeKey, showText, accent }: Props) {
+export function Board({ themeId, photos, goals, sizeKey, showText }: Props) {
   const { Component } = getTheme(themeId)
-  return <Component photos={photos} goals={goals} size={BOARD_SIZES[sizeKey]} showText={showText} accent={accent} />
+  return <Component photos={photos} goals={goals} size={BOARD_SIZES[sizeKey]} showText={showText} />
 }
 
 function useWidth(ref: React.RefObject<HTMLElement>) {

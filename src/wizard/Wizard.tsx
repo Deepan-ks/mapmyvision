@@ -12,9 +12,9 @@ import { Download } from './Download'
 import { OptIn } from './OptIn'
 import { Welcome } from './Welcome'
 import { FitBoard } from '../BoardStage'
-import { accentHex } from '../lib/colour'
 import { Shell } from '../ui/Shell'
 import { PreviewDialog } from '../ui/PreviewDialog'
+import { Eye } from '../ui/icons'
 import { Button } from '../ui/Button'
 
 /** Event logged when a step is entered (no personal data). */
@@ -113,7 +113,6 @@ export function Wizard() {
       goals={goalList(s)}
       sizeKey={s.sizeKey}
       showText={s.path === 'goals'}
-      accent={accentHex(s.accent)}
       adjust={s.step === 'adjust' ? { selectedId: selected, mode, onSelect: setSelected, onCrop: (id, crop) => d({ type: 'setCrop', id, crop }), onSwap: (a, b) => { d({ type: 'swapPhotos', a, b }); setSelected(null) } } : undefined}
     />
   )
@@ -125,7 +124,12 @@ export function Wizard() {
   const dock = last ? null : (
     <div className="mx-auto flex max-w-xl items-center gap-3">
       {hint && <p className="flex-1 text-sm text-slate">{hint}</p>}
-      <Button data-testid="next" disabled={!ok} className={hint ? 'shrink-0' : 'w-full'} onClick={() => d({ type: 'next' })}>
+      {PREVIEW_STEPS.includes(s.step) && (
+        <Button variant="secondary" data-testid="preview" className="shrink-0 gap-2 px-4" onClick={() => setPreviewing(true)}>
+          <Eye width={20} height={20} /> Preview
+        </Button>
+      )}
+      <Button data-testid="next" disabled={!ok} className={hint ? 'shrink-0' : 'flex-1'} onClick={() => d({ type: 'next' })}>
         {NEXT_LABEL[s.step] ?? 'Continue'}
       </Button>
     </div>
@@ -138,7 +142,6 @@ export function Wizard() {
       title={TITLES[s.step]}
       onBack={() => d({ type: 'back' })}
       onStartOver={startOver}
-      onPreview={PREVIEW_STEPS.includes(s.step) ? () => setPreviewing(true) : undefined}
       pane={desktop ? board('calc(100dvh - 8rem)') : null}
       dock={dock}
     >
@@ -152,8 +155,7 @@ export function Wizard() {
             goals={goalList(s)}
             sizeKey={s.sizeKey}
             showText={s.path === 'goals'}
-            accent={accentHex(s.accent)}
-          />
+                />
         </PreviewDialog>
       )}
       <p className="pt-2 text-center text-xs text-slate">
