@@ -11,6 +11,9 @@ npm run e2e        # Playwright; needs `npx playwright install` first
 
 See AGENTS.md for the project brief and `docs/deferred-scope.md` for what is deferred or changed.
 
+## CI
+GitHub Actions runs typecheck, unit tests, build and Playwright (Chromium and WebKit) on every PR into `develop` and `main`. This is also where the WebKit tests first run.
+
 ## Branches
 `main` (released) <- `develop` (integration) <- `feature/*`. Templates are designed on `feature/templates`, the app is built on `feature/app-build`.
 
