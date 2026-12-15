@@ -9,7 +9,7 @@ Web tool. A visitor adds photos, picks a template, picks a size and downloads a 
 One repo, one package.json. `src/` = React 18 + Vite + TypeScript + Tailwind. `tests/` = vitest. `e2e/` = Playwright (Chromium + WebKit, 390x844). `docs/` = written docs.
 
 ## Commands
-`npm run dev`, `build`, `preview`, `typecheck`, `test`, `e2e`.
+`npm run dev`, `build`, `build:artifact` (sandbox preview only, relative asset paths), `preview`, `typecheck`, `test`, `e2e`. Cloudflare integration steps: `docs/cloudflare-integration.md`.
 In sandboxes without the matching Playwright browsers set `PW_CHROMIUM_PATH` to a Chromium binary.
 
 ## Rules for agents

@@ -15,3 +15,12 @@ for (const [key, [w, h]] of Object.entries(SIZES)) {
     expect(buf.length).toBeGreaterThan(20_000) // a blank canvas compresses to almost nothing
   })
 }
+
+test('assets load on a nested route with a trailing slash (static host / Worker assets)', async ({ page }) => {
+  const failed: string[] = []
+  page.on('requestfailed', (r) => failed.push(r.url()))
+  page.on('response', (r) => r.status() >= 400 && failed.push(`${r.status()} ${r.url()}`))
+  await page.goto('/spike/')
+  await expect(page.getByTestId('status')).toHaveText('Ready', { timeout: 30_000 })
+  expect(failed).toEqual([])
+})

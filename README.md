@@ -9,6 +9,8 @@ npm run typecheck && npm test && npm run build
 npm run e2e        # Playwright; needs `npx playwright install` first
 ```
 
+Adding Cloudflare later: see `docs/cloudflare-integration.md`. `npm run build:artifact` makes the relative-path build used for the sandboxed preview; never deploy that one.
+
 See AGENTS.md for the project brief and `docs/deferred-scope.md` for what is deferred or changed.
 
 ## CI
