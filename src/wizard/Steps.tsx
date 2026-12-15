@@ -1,0 +1,208 @@
+import { useRef, useState } from 'react'
+import { AREAS, MAX_AREAS, MAX_GOAL_LEN, type Action, type WizardState } from './state'
+import { MAX_PHOTOS, processPhoto } from '../lib/photoProcess'
+import { addPhoto, removePhoto } from '../lib/photoStore'
+import { usePhotos } from '../lib/usePhotos'
+import { BOARD_SIZES, SIZE_KEYS } from '../lib/sizes'
+import { THEMES } from '../themes'
+import { Board, BoardPreview, ExportNode } from '../BoardStage'
+import { downloadBlob, exportBoard, exportFilename } from '../lib/exportBoard'
+import type { BoardGoal } from '../themes/types'
+
+interface P {
+  s: WizardState
+  d: (a: Action) => void
+}
+
+export const goalList = (s: WizardState): BoardGoal[] =>
+  s.path === 'goals' ? s.areas.map((a) => ({ area: a, text: (s.goals[a] ?? '').trim() })).filter((g) => g.text) : []
+
+const btn = 'rounded-xl px-4 py-3 font-semibold'
+
+export function Welcome({ d }: P) {
+  return (
+    <div className="space-y-4">
+      <h1 className="text-3xl font-bold" style={{ fontFamily: '"Playfair Display", serif' }}>Map your vision</h1>
+      <p className="text-stone-600">Build a beautiful vision board in a minute. Your photos never leave your phone.</p>
+      <button data-testid="path-goals" className={`${btn} w-full bg-stone-900 text-white`} onClick={() => d({ type: 'choosePath', path: 'goals' })}>
+        With goals
+      </button>
+      <button data-testid="path-photos" className={`${btn} w-full border border-stone-900`} onClick={() => d({ type: 'choosePath', path: 'photos_only' })}>
+        Photos only
+      </button>
+    </div>
+  )
+}
+
+export function Areas({ s, d }: P) {
+  const full = s.areas.length >= MAX_AREAS
+  return (
+    <div className="space-y-3">
+      <h2 className="text-xl font-bold">Pick up to {MAX_AREAS} life areas</h2>
+      <div className="flex flex-wrap gap-2">
+        {AREAS.map((a) => {
+          const on = s.areas.includes(a)
+          return (
+            <button key={a} data-testid={`area-${a}`} aria-pressed={on} onClick={() => d({ type: 'toggleArea', area: a })} className={`rounded-full px-4 py-2 border ${on ? 'bg-stone-900 text-white' : 'bg-white'}`}>
+              {a}
+            </button>
+          )
+        })}
+      </div>
+      {full && <p role="status" className="text-sm text-amber-700">You can pick at most {MAX_AREAS} areas. Remove one to choose another.</p>}
+    </div>
+  )
+}
+
+export function Goals({ s, d }: P) {
+  return (
+    <div className="space-y-4">
+      <h2 className="text-xl font-bold">One goal for each area</h2>
+      {s.areas.map((a) => (
+        <label key={a} className="block">
+          <span className="text-sm font-semibold">{a}</span>
+          <input
+            data-testid={`goal-${a}`}
+            maxLength={MAX_GOAL_LEN}
+            value={s.goals[a] ?? ''}
+            onChange={(e) => d({ type: 'setGoal', area: a, text: e.target.value })}
+            className="mt-1 w-full rounded-lg border p-3"
+            placeholder="What do you want to achieve?"
+          />
+          <span className="text-xs text-stone-500">{(s.goals[a] ?? '').length}/{MAX_GOAL_LEN}</span>
+        </label>
+      ))}
+    </div>
+  )
+}
+
+export function Photos({ s, d }: P) {
+  const { photos, missing } = usePhotos(s.photoIds)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+
+  async function onFiles(files: FileList | null) {
+    if (!files) return
+    setBusy(true)
+    const ids = [...s.photoIds]
+    const notes: string[] = []
+    for (const f of Array.from(files)) {
+      if (!f.type.startsWith('image/')) {
+        notes.push(`${f.name} is not an image.`)
+        continue
+      }
+      if (ids.length >= MAX_PHOTOS) {
+        notes.push(`You can add up to ${MAX_PHOTOS} photos.`)
+        break
+      }
+      try {
+        const p = await processPhoto(f)
+        const id = crypto.randomUUID()
+        await addPhoto({ id, blob: p.blob, width: p.width, height: p.height, origWidth: p.origWidth, origHeight: p.origHeight, addedAt: Date.now() })
+        ids.push(id)
+        d({ type: 'setPhotos', ids: [...ids] })
+      } catch {
+        notes.push(`Could not read ${f.name}.`)
+      }
+    }
+    setMsg([...new Set(notes)].join(' '))
+    setBusy(false)
+    if (input.current) input.current.value = ''
+  }
+
+  async function remove(id: string) {
+    await removePhoto(id)
+    d({ type: 'setPhotos', ids: s.photoIds.filter((x) => x !== id) })
+  }
+
+  return (
+    <div className="space-y-3">
+      <h2 className="text-xl font-bold">Add your photos ({s.photoIds.length}/{MAX_PHOTOS})</h2>
+      <input ref={input} data-testid="photo-input" type="file" accept="image/*" multiple disabled={busy} onChange={(e) => onFiles(e.target.files)} className="block w-full" />
+      {busy && <p role="status">Processing photos…</p>}
+      {msg && <p role="alert" className="text-sm text-red-700">{msg}</p>}
+      {missing.length > 0 && <p className="text-sm text-amber-700">{missing.length} photo(s) were not found and were dropped.</p>}
+      <div className="grid grid-cols-3 gap-2">
+        {photos.map((p) => (
+          <div key={p.id} className="relative">
+            <img src={p.url} alt="" className="aspect-square w-full rounded-lg object-cover" />
+            {p.tooSmall && <span className="absolute bottom-1 left-1 rounded bg-amber-500 px-1 text-xs">Small</span>}
+            <button aria-label="Remove photo" onClick={() => remove(p.id)} className="absolute right-1 top-1 rounded-full bg-black/70 px-2 text-white">×</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function Template({ s, d }: P) {
+  const { photos } = usePhotos(s.photoIds)
+  const goals = goalList(s)
+  return (
+    <div className="space-y-3">
+      <h2 className="text-xl font-bold">Choose a template</h2>
+      <div className="grid grid-cols-2 gap-3">
+        {THEMES.map((t) => (
+          <button key={t.id} data-testid={`theme-${t.id}`} aria-pressed={s.templateId === t.id} onClick={() => d({ type: 'setTemplate', id: t.id })} className={`rounded-xl border-2 p-2 text-left ${s.templateId === t.id ? 'border-stone-900' : 'border-transparent bg-white'}`}>
+            <BoardPreview themeId={t.id} photos={photos} goals={goals} sizeKey="story" showText={s.path === 'goals'} />
+            <div className="mt-1 text-sm font-semibold">{t.name}</div>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function Size({ s, d }: P) {
+  const { photos } = usePhotos(s.photoIds)
+  const small = photos.filter((p) => p.tooSmall).length
+  return (
+    <div className="space-y-3">
+      <h2 className="text-xl font-bold">Choose a size</h2>
+      {SIZE_KEYS.map((k) => (
+        <button key={k} data-testid={`size-${k}`} aria-pressed={s.sizeKey === k} onClick={() => d({ type: 'setSize', key: k })} className={`block w-full rounded-xl border-2 p-4 text-left ${s.sizeKey === k ? 'border-stone-900 bg-white' : 'border-transparent bg-white/60'}`}>
+          <div className="font-semibold">{BOARD_SIZES[k].label}</div>
+          <div className="text-sm text-stone-500">{BOARD_SIZES[k].ratio} · {BOARD_SIZES[k].width}×{BOARD_SIZES[k].height}</div>
+        </button>
+      ))}
+      {s.sizeKey === 'a4' && small > 0 && (
+        <p role="status" className="text-sm text-amber-700">{small} photo(s) are low resolution and may look soft in an A4 print.</p>
+      )}
+    </div>
+  )
+}
+
+export function Download({ s }: P) {
+  const { photos } = usePhotos(s.photoIds)
+  const ref = useRef<HTMLDivElement>(null)
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
+  const goals = goalList(s)
+  const showText = s.path === 'goals'
+
+  async function go() {
+    if (!ref.current) return
+    setState('busy')
+    try {
+      downloadBlob(await exportBoard(ref.current, s.sizeKey), exportFilename(s.sizeKey))
+      setState('done')
+    } catch {
+      setState('error')
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <h2 className="text-xl font-bold">Your board</h2>
+      <BoardPreview themeId={s.templateId} photos={photos} goals={goals} sizeKey={s.sizeKey} showText={showText} />
+      {photos.length > 0 && <ExportNode nodeRef={ref} themeId={s.templateId} photos={photos} goals={goals} sizeKey={s.sizeKey} showText={showText} />}
+      <button data-testid="download" disabled={state === 'busy' || !photos.length} onClick={go} className={`${btn} w-full bg-stone-900 text-white disabled:opacity-50`}>
+        {state === 'busy' ? 'Preparing…' : state === 'error' ? 'Try again' : 'Download'}
+      </button>
+      {state === 'error' && <p role="alert" className="text-sm text-red-700">Something went wrong creating your image.</p>}
+      {state === 'done' && <p role="status" className="text-sm text-green-700">Saved as {exportFilename(s.sizeKey)}.</p>}
+    </div>
+  )
+}
+
+export { Board }
