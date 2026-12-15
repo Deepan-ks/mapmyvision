@@ -1,6 +1,6 @@
 # MapMyVision: agent brief
 
-Source: the "Project brief" sheet in the MapMyVision Phase 1 tracker. Cloudflare and server work (Worker, D1, R2, Kapso WhatsApp, opt-in, save-online, delete-my-data) is **deferred**, so this repo is client-only for now.
+Source: the "Project brief" sheet in the MapMyVision Phase 1 tracker. Cloudflare and server work (Worker, D1, R2, Kapso WhatsApp, opt-in, save-online, delete-my-data) is **deferred**, so this repo is client-only for now. Everything deferred or changed from the brief is listed in `docs/deferred-scope.md`: read it before building.
 
 ## Product
 Web tool. A visitor adds photos, picks a template, picks a size and downloads a vision board image. Optionally they write up to 3 goals. No login. India-first and mobile-first: design and test at 375 px wide.

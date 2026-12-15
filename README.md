@@ -9,7 +9,7 @@ npm run typecheck && npm test && npm run build
 npm run e2e        # Playwright; needs `npx playwright install` first
 ```
 
-See AGENTS.md for the project brief.
+See AGENTS.md for the project brief and `docs/deferred-scope.md` for what is deferred or changed.
 
 ## Branches
 `main` (released) <- `develop` (integration) <- `feature/*`. Templates are designed on `feature/templates`, the app is built on `feature/app-build`.
