@@ -1,5 +1,18 @@
 # Deferred scope and deviations (Phase 1)
 
+## Update: client side of the backend features is built (mock backend)
+The front end for these is done and runs against an in-browser mock (`src/api/mock.ts`) that enforces the same rules as the brief. Switching to the Worker later means building the server routes and setting `VITE_API=http` (client in `src/api/http.ts`). Pure rules in `src/shared/rules.ts` have no browser dependencies, so the Worker can import them.
+
+| Tracker row | Built now (client + mock) | Still needs the real backend |
+|---|---|---|
+| MMV-21 opt-in | Opt-in step, phone to E.164, unticked consent checkbox, `src/lib/consent.ts` | `POST /api/optin`, rate limit, confirmation message |
+| MMV-22 save online | "Save my board online" (unticked), stored copy under ~400 KB, size and type rules | `POST /api/boards`, image route, R2 storage |
+| MMV-24 events | `logEvent` at each step, no personal data | `POST /api/events`, `docs/funnel.sql` |
+| MMV-25 privacy and delete | `#privacy` page, `#delete` page | `DELETE /api/boards/:key` (cascade, object delete) |
+
+Privacy and delete use hash links (`#privacy`, `#delete`) so they also work in the sandboxed artifact. Privacy contact is a placeholder in `src/lib/consent.ts` (MMV-40).
+
+
 Decisions agreed with the project owner on 2026-12-15. Nothing here is dropped: each item is parked so it is not forgotten.
 
 ## Deviations from the Project brief

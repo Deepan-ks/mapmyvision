@@ -69,7 +69,11 @@ export function Download({ s, d }: { s: WizardState; d: (a: Action) => void }) {
       </button>
       {state === 'error' && <p role="alert" className="text-sm text-red-700">Something went wrong creating your image.</p>}
       {state === 'done' && <p role="status" className="text-sm text-green-700">Saved as {exportFilename(s.sizeKey)}.</p>}
-      {saveMsg && <p data-testid="save-msg" role="status" className="text-sm text-stone-700">{saveMsg}</p>}
+      {saveMsg && (
+        <p data-testid="save-msg" role="status" className="text-sm text-stone-700">
+          {saveMsg} <a href="#delete" className="underline">Delete it</a>
+        </p>
+      )}
     </div>
   )
 }

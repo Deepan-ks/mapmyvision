@@ -25,9 +25,9 @@ const VIEWS: Record<StepId, typeof Welcome> = { welcome: Welcome, areas: Areas, 
 
 export function Wizard() {
   const [s, d] = useReducer(reducer, undefined, loadState)
+  // Saved immediately (the state is a few ids): a debounce loses the last change when the person navigates away.
   useEffect(() => {
-    const t = setTimeout(() => saveState(s), 200)
-    return () => clearTimeout(t)
+    saveState(s)
   }, [s])
 
   // Keep the browser history in step with the wizard, so the Back button goes to the previous step.
@@ -45,6 +45,7 @@ export function Wizard() {
     logEvent('landing')
     try { history.replaceState({ mmvStep: s.step }, '') } catch { /* sandboxed frame */ }
     const onPop = (e: PopStateEvent) => {
+      if (window.location.hash) return // moving to #privacy or #delete, not between wizard steps
       fromPop.current = true
       d({ type: 'goto', step: (e.state?.mmvStep as StepId | undefined) ?? 'welcome' })
     }
@@ -75,6 +76,7 @@ export function Wizard() {
         </div>
       )}
       <View s={s} d={d} />
+      <p className="mt-8 text-center text-xs text-stone-400"><a href="#privacy" className="underline">Privacy</a></p>
       {s.step !== 'welcome' && (
         <div className="fixed inset-x-0 bottom-0 flex gap-3 border-t bg-white p-3">
           <button onClick={() => d({ type: 'back' })} className="flex-1 rounded-xl border px-4 py-3 font-semibold">Back</button>
