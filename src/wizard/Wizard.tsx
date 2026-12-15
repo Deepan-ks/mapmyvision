@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useRef } from 'react'
 import { canProceed, clearState, loadState, reducer, saveState, stepsFor, type StepId } from './state'
 import { clearPhotos } from '../lib/photoStore'
 import { Areas, Download, Goals, Photos, Size, Template, Welcome } from './Steps'
@@ -11,6 +11,26 @@ export function Wizard() {
     const t = setTimeout(() => saveState(s), 200)
     return () => clearTimeout(t)
   }, [s])
+
+  // Keep the browser history in step with the wizard, so the Back button goes to the previous step.
+  const fromPop = useRef(false)
+  const prev = useRef<StepId>(s.step)
+  useEffect(() => {
+    if (prev.current === s.step) return
+    prev.current = s.step
+    if (fromPop.current) fromPop.current = false
+    else history.pushState({ mmvStep: s.step }, '')
+  }, [s.step])
+  useEffect(() => {
+    history.replaceState({ mmvStep: s.step }, '')
+    const onPop = (e: PopStateEvent) => {
+      fromPop.current = true
+      d({ type: 'goto', step: (e.state?.mmvStep as StepId | undefined) ?? 'welcome' })
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const order = stepsFor(s.path)
   const i = order.indexOf(s.step)

@@ -64,3 +64,16 @@ test('refresh keeps progress; Start over clears it', async ({ page }) => {
   await page.getByTestId('path-photos').click()
   await expect(page.locator('img')).toHaveCount(0)
 })
+
+test('browser Back goes to the previous step instead of leaving the wizard', async ({ page }) => {
+  await page.getByTestId('path-photos').click()
+  await expect(page.getByTestId('photo-input')).toBeVisible()
+  await addFixturePhotos(page, 2)
+  await expect(page.locator('img')).toHaveCount(2, { timeout: 30_000 })
+  await page.getByTestId('next').click()
+  await expect(page.getByTestId('theme-bento')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByTestId('photo-input')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByTestId('path-goals')).toBeVisible()
+})

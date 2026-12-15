@@ -6,7 +6,7 @@ Decisions agreed with the project owner on 2026-12-15. Nothing here is dropped: 
 
 | Brief says | What was built | Why |
 |---|---|---|
-| One route per wizard step (MMV-8) | Steps are state-driven; only `/spike` is a separate route | Simpler, no router dependency. The URL does not change between steps, so the browser Back button leaves the wizard instead of going to the previous step. Revisit if that matters. |
+| One route per wizard step (MMV-8) | Steps are state-driven and synced to browser history (`history.pushState`), so the Back button moves to the previous step; the URL itself does not change. Only `/spike` is a separate route | No router dependency. Add real URLs per step later only if deep links are needed. |
 | Optional "Save board online" and WhatsApp opt-in steps after Download (path A) | Not built | They need the backend (below). The step list is one array in `src/wizard/state.ts` (`STEP_ORDER`), so adding steps later does not touch navigation. |
 | Wizard Welcome, Areas, Goals, Photos, Template, Size, Preview and download | Same order; Preview and download is one step | As in the brief. |
 

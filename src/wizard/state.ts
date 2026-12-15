@@ -39,6 +39,7 @@ export type Action =
   | { type: 'choosePath'; path: Path }
   | { type: 'next' }
   | { type: 'back' }
+  | { type: 'goto'; step: StepId }
   | { type: 'toggleArea'; area: string }
   | { type: 'setGoal'; area: string; text: string }
   | { type: 'setPhotos'; ids: string[] }
@@ -60,6 +61,8 @@ export function reducer(s: WizardState, a: Action): WizardState {
       const j = Math.min(order.length - 1, Math.max(0, i + (a.type === 'next' ? 1 : -1)))
       return { ...s, step: order[j] }
     }
+    case 'goto':
+      return stepsFor(s.path).includes(a.step) ? { ...s, step: a.step } : { ...s, step: 'welcome' }
     case 'toggleArea': {
       if (s.areas.includes(a.area)) {
         const goals = { ...s.goals }

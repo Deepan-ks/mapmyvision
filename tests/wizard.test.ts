@@ -37,4 +37,9 @@ describe('wizard reducer', () => {
   it('back never goes before the first step', () => {
     expect(reducer(initialState, { type: 'back' }).step).toBe('welcome')
   })
+  it('goto jumps within the path and falls back to welcome otherwise', () => {
+    const s = reducer(initialState, { type: 'choosePath', path: 'photos_only' })
+    expect(reducer(s, { type: 'goto', step: 'size' }).step).toBe('size')
+    expect(reducer(s, { type: 'goto', step: 'areas' }).step).toBe('welcome')
+  })
 })

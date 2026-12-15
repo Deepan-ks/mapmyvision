@@ -25,7 +25,7 @@ Work only on the task you were given. Before you finish, `typecheck`, `test` and
 Interface: `Theme({photos, goals, size, showText})`, rendered at the exact export pixel size. The preview scales it with a CSS transform and export uses a hidden full-size copy of the same component. Must handle 1 to 15 photos, 0 to 3 goals, goal text of 140 characters (clamp, never overflow) and `showText=false`. Fonts are self-hosted (`@fontsource`), never a CDN. Themes live in `src/themes/<name>/` and are registered in `src/themes/index.ts`. Layout helper: `src/themes/layout.ts`.
 
 ## Wizard paths
-Path A, with goals: Welcome, Areas, Goals (1 to 3), Photos, Template, Size, Download. Path B, photos only: Welcome, Photos, Template, Size, Download. State is saved to localStorage key `mmv:state:v1`; photos live in IndexedDB. Steps are state-driven (no URL per step).
+Path A, with goals: Welcome, Areas, Goals (1 to 3), Photos, Template, Size, Download. Path B, photos only: Welcome, Photos, Template, Size, Download. State is saved to localStorage key `mmv:state:v1`; photos live in IndexedDB. Steps are state-driven and synced to browser history (Back works); no URL per step.
 
 ## Out of scope for Phase 1
 Payments, roadmap PDF, scheduled check-ins, recap card, accounts, AI images, native widgets, and all Cloudflare/server features above.
