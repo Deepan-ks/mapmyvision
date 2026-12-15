@@ -23,6 +23,8 @@ export function PhotoTile({ photo, rect, style }: { photo: BoardPhoto; rect: Rec
   const g = cropGeometry(rect.w, rect.h, photo.width, photo.height, crop)
   const last = useRef<{ x: number; y: number } | null>(null)
   const selected = ctx?.selectedId === photo.id
+  const dimmed = !!ctx?.selectedId && !selected
+  const ring = Math.max(10, rect.w / 28)
 
   const handlers = ctx
     ? {
@@ -64,8 +66,12 @@ export function PhotoTile({ photo, rect, style }: { photo: BoardPhoto; rect: Rec
         overflow: 'hidden',
         touchAction: ctx ? 'none' : undefined,
         cursor: ctx ? 'grab' : undefined,
-        outline: selected ? `${Math.max(6, rect.w / 60)}px solid #d9480f` : undefined,
-        outlineOffset: selected ? -Math.max(6, rect.w / 60) : undefined,
+        outline: selected ? `${ring}px solid #2433F0` : undefined,
+        outlineOffset: selected ? -ring : undefined,
+        boxShadow: selected ? `inset 0 0 0 ${ring * 1.6}px rgba(255,255,255,.9)` : undefined,
+        filter: dimmed ? 'brightness(.6) saturate(.7)' : undefined,
+        transition: ctx ? 'filter 160ms ease' : undefined,
+        zIndex: selected ? 2 : undefined,
         ...style,
       }}
     >
