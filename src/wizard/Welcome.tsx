@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FitBoard } from '../BoardStage'
+import { BoardPreview } from '../BoardStage'
 import { THEMES } from '../themes'
 import { SAMPLE_GOALS, samplePhotos } from '../lib/samplePhotos'
 import { useDesktop, useReducedMotion } from '../lib/useMedia'
@@ -7,7 +7,11 @@ import type { BoardPhoto } from '../themes/types'
 import { Button } from '../ui/Button'
 import type { Action } from './state'
 
-/** The one moving thing in the app: a sample board that steps through the three templates once, then holds. */
+/**
+ * The one moving thing in the app: a sample board that steps through the three templates once, then holds.
+ * All three boards stay mounted in one fixed-size frame and cross-fade by opacity, so nothing remounts,
+ * re-decodes or shifts the layout (that caused a visible flicker).
+ */
 function HeroBoard() {
   const [photos, setPhotos] = useState<BoardPhoto[]>([])
   const [i, setI] = useState(0)
@@ -18,14 +22,25 @@ function HeroBoard() {
   }, [])
   useEffect(() => {
     if (still || !photos.length) return
-    const timers = [1, 2, 3].map((n) => window.setTimeout(() => setI(n % THEMES.length), n * 2600))
+    const timers = [1, 2].map((n) => window.setTimeout(() => setI(n), n * 3000))
     return () => timers.forEach(clearTimeout)
   }, [still, photos.length])
-  if (!photos.length) return <div style={{ height: desktop ? '60dvh' : '44dvh' }} aria-hidden />
-  const theme = THEMES[i]
+  const maxH = desktop ? '72dvh' : '44dvh'
+  const ready = photos.length > 0
   return (
-    <div key={theme.id} style={{ animation: i === 0 ? undefined : 'hero-fade 700ms ease-out both' }} aria-label={`Sample board in the ${theme.name} template`} role="img">
-      <FitBoard maxHeight={desktop ? '72dvh' : '44dvh'} themeId={theme.id} photos={photos.slice(0, theme.id === 'bento' ? 6 : 5)} goals={SAMPLE_GOALS} sizeKey="story" showText />
+    <div style={{ width: `min(100%, calc(${maxH} * 0.5625))`, aspectRatio: '9 / 16', margin: '0 auto', position: 'relative' }}>
+      {ready &&
+        THEMES.map((theme, n) => (
+          <div
+            key={theme.id}
+            role="img"
+            aria-label={`Sample board in the ${theme.name} template`}
+            aria-hidden={n !== i}
+            style={{ position: 'absolute', inset: 0, opacity: n === i ? 1 : 0, transition: 'opacity 900ms ease-in-out', pointerEvents: 'none' }}
+          >
+            <BoardPreview themeId={theme.id} photos={photos.slice(0, theme.id === 'bento' ? 6 : 5)} goals={SAMPLE_GOALS} sizeKey="story" showText />
+          </div>
+        ))}
     </div>
   )
 }
