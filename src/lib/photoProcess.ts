@@ -19,23 +19,50 @@ export interface ProcessedPhoto {
   origHeight: number
 }
 
+interface Loaded {
+  source: CanvasImageSource
+  width: number
+  height: number
+  close: () => void
+}
+
+/** Decode a file with EXIF orientation applied. Safari rejects imageOrientation 'from-image', so fall back to an <img>. */
+export async function loadOriented(file: Blob): Promise<Loaded> {
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    return { source: bmp, width: bmp.width, height: bmp.height, close: () => bmp.close() }
+  } catch {
+    const url = URL.createObjectURL(file)
+    try {
+      const img = new Image()
+      img.src = url
+      await img.decode()
+      return { source: img, width: img.naturalWidth, height: img.naturalHeight, close: () => URL.revokeObjectURL(url) }
+    } catch (e) {
+      URL.revokeObjectURL(url)
+      throw e
+    }
+  }
+}
+
 /** Apply EXIF orientation, downscale to <= 2000px long side, re-encode JPEG 0.85. */
 export async function processPhoto(file: File): Promise<ProcessedPhoto> {
   if (!file.type.startsWith('image/')) throw new Error('Not an image')
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const { width, height } = fitWithin(bmp.width, bmp.height)
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Canvas unavailable')
-  ctx.drawImage(bmp, 0, 0, width, height)
-  const origWidth = bmp.width
-  const origHeight = bmp.height
-  bmp.close()
-  const blob = await new Promise<Blob>((res, rej) =>
-    canvas.toBlob((b) => (b ? res(b) : rej(new Error('Encode failed'))), 'image/jpeg', 0.85),
-  )
-  canvas.width = canvas.height = 0
-  return { blob, width, height, origWidth, origHeight }
+  const img = await loadOriented(file)
+  try {
+    const { width, height } = fitWithin(img.width, img.height)
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Canvas unavailable')
+    ctx.drawImage(img.source, 0, 0, width, height)
+    const blob = await new Promise<Blob>((res, rej) =>
+      canvas.toBlob((b) => (b ? res(b) : rej(new Error('Encode failed'))), 'image/jpeg', 0.85),
+    )
+    canvas.width = canvas.height = 0
+    return { blob, width, height, origWidth: img.width, origHeight: img.height }
+  } finally {
+    img.close()
+  }
 }
