@@ -8,6 +8,7 @@ import { THEMES } from '../themes'
 import { Board, BoardPreview, ExportNode } from '../BoardStage'
 import { downloadBlob, exportBoard, exportFilename } from '../lib/exportBoard'
 import type { BoardGoal } from '../themes/types'
+import { logEvent } from '../lib/events'
 
 interface P {
   s: WizardState
@@ -188,6 +189,7 @@ export function Download({ s }: P) {
     try {
       await downloadBlob(await exportBoard(ref.current, s.sizeKey), exportFilename(s.sizeKey))
       setState('done')
+      logEvent('downloaded')
     } catch {
       setState('error')
     }

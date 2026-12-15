@@ -2,7 +2,21 @@ import { useEffect, useReducer, useRef } from 'react'
 import { canProceed, clearState, loadState, reducer, saveState, stepsFor, type StepId } from './state'
 import { clearPhotos } from '../lib/photoStore'
 import { forgetPhotoUrl } from '../lib/usePhotos'
+import { logEvent } from '../lib/events'
+import type { EventStep } from '../shared/rules'
 import { Areas, Download, Goals, Photos, Size, Template, Welcome } from './Steps'
+
+/** Event logged when a step is entered (no personal data). */
+function enteredEvent(step: StepId, path: 'goals' | 'photos_only' | null): EventStep | null {
+  switch (step) {
+    case 'areas': return 'path_chosen'
+    case 'photos': return path === 'photos_only' ? 'path_chosen' : 'goals_done'
+    case 'template': return 'photos_added'
+    case 'size': return 'template_chosen'
+    case 'download': return 'size_chosen'
+    default: return null
+  }
+}
 
 const VIEWS: Record<StepId, typeof Welcome> = { welcome: Welcome, areas: Areas, goals: Goals, photos: Photos, template: Template, size: Size, download: Download }
 
@@ -19,10 +33,13 @@ export function Wizard() {
   useEffect(() => {
     if (prev.current === s.step) return
     prev.current = s.step
+    const ev = enteredEvent(s.step, s.path)
+    if (ev) logEvent(ev)
     if (fromPop.current) fromPop.current = false
     else try { history.pushState({ mmvStep: s.step }, '') } catch { /* sandboxed frame */ }
   }, [s.step])
   useEffect(() => {
+    logEvent('landing')
     try { history.replaceState({ mmvStep: s.step }, '') } catch { /* sandboxed frame */ }
     const onPop = (e: PopStateEvent) => {
       fromPop.current = true
