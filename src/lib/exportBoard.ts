@@ -19,7 +19,25 @@ export async function exportBoard(node: HTMLElement, sizeKey: BoardSizeKey): Pro
   return blob
 }
 
-export function downloadBlob(blob: Blob, filename: string) {
+interface ClaudeHost {
+  use?: (name: string) => Promise<{ save: (r: { filename: string; data: Blob }) => Promise<unknown> } | null>
+}
+
+/** Save a file. Inside a sandboxed host that offers the downloads capability, use it; otherwise a normal browser download. */
+export async function downloadBlob(blob: Blob, filename: string): Promise<void> {
+  const host = (window as unknown as { claude?: ClaudeHost }).claude
+  if (host?.use) {
+    try {
+      const dl = await host.use('downloads')
+      if (dl) {
+        await dl.save({ filename, data: blob })
+        return
+      }
+    } catch (e) {
+      if ((e as { code?: string })?.code === 'declined') return
+      throw e
+    }
+  }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

@@ -19,10 +19,10 @@ export function Wizard() {
     if (prev.current === s.step) return
     prev.current = s.step
     if (fromPop.current) fromPop.current = false
-    else history.pushState({ mmvStep: s.step }, '')
+    else try { history.pushState({ mmvStep: s.step }, '') } catch { /* sandboxed frame */ }
   }, [s.step])
   useEffect(() => {
-    history.replaceState({ mmvStep: s.step }, '')
+    try { history.replaceState({ mmvStep: s.step }, '') } catch { /* sandboxed frame */ }
     const onPop = (e: PopStateEvent) => {
       fromPop.current = true
       d({ type: 'goto', step: (e.state?.mmvStep as StepId | undefined) ?? 'welcome' })

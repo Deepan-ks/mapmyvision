@@ -185,7 +185,7 @@ export function Download({ s }: P) {
     if (!ref.current) return
     setState('busy')
     try {
-      downloadBlob(await exportBoard(ref.current, s.sizeKey), exportFilename(s.sizeKey))
+      await downloadBlob(await exportBoard(ref.current, s.sizeKey), exportFilename(s.sizeKey))
       setState('done')
     } catch {
       setState('error')

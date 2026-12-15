@@ -24,7 +24,7 @@ export function Spike() {
     setStatus('Exporting…')
     await new Promise((r) => setTimeout(r, 50))
     try {
-      downloadBlob(await exportBoard(ref.current, key), exportFilename(key))
+      await downloadBlob(await exportBoard(ref.current, key), exportFilename(key))
       setStatus('Done ' + key)
     } catch (e) {
       setStatus('Error: ' + (e as Error).message)
