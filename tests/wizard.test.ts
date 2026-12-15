@@ -7,11 +7,14 @@ describe('wizard reducer', () => {
   it('goals path walks all steps in order', () => {
     let s = reducer(initialState, { type: 'choosePath', path: 'goals' })
     const seen = [s.step]
-    for (let i = 0; i < 10 && s.step !== 'download'; i++) {
+    for (let i = 0; i < 10 && s.step !== 'optin'; i++) {
       s = reducer(s, { type: 'next' })
       seen.push(s.step)
     }
     expect(seen).toEqual(STEP_ORDER.goals.slice(1))
+  })
+  it('photos-only never reaches the opt-in step', () => {
+    expect(STEP_ORDER.photos_only).not.toContain('optin')
   })
   it('photos-only skips areas and goals and clears them', () => {
     const s = run({ ...initialState, areas: ['Career'], goals: { Career: 'x' } }, { type: 'choosePath', path: 'photos_only' })

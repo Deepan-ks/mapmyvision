@@ -5,10 +5,8 @@ import { addPhoto, removePhoto } from '../lib/photoStore'
 import { forgetPhotoUrl, usePhotos } from '../lib/usePhotos'
 import { BOARD_SIZES, SIZE_KEYS } from '../lib/sizes'
 import { THEMES } from '../themes'
-import { Board, BoardPreview, ExportNode } from '../BoardStage'
-import { downloadBlob, exportBoard, exportFilename } from '../lib/exportBoard'
+import { Board, BoardPreview } from '../BoardStage'
 import type { BoardGoal } from '../themes/types'
-import { logEvent } from '../lib/events'
 
 interface P {
   s: WizardState
@@ -172,39 +170,6 @@ export function Size({ s, d }: P) {
       {s.sizeKey === 'a4' && small > 0 && (
         <p role="status" className="text-sm text-amber-700">{small} photo(s) are low resolution and may look soft in an A4 print.</p>
       )}
-    </div>
-  )
-}
-
-export function Download({ s }: P) {
-  const { photos } = usePhotos(s.photoIds)
-  const ref = useRef<HTMLDivElement>(null)
-  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
-  const goals = goalList(s)
-  const showText = s.path === 'goals'
-
-  async function go() {
-    if (!ref.current) return
-    setState('busy')
-    try {
-      await downloadBlob(await exportBoard(ref.current, s.sizeKey), exportFilename(s.sizeKey))
-      setState('done')
-      logEvent('downloaded')
-    } catch {
-      setState('error')
-    }
-  }
-
-  return (
-    <div className="space-y-3">
-      <h2 className="text-xl font-bold">Your board</h2>
-      <BoardPreview themeId={s.templateId} photos={photos} goals={goals} sizeKey={s.sizeKey} showText={showText} />
-      {photos.length > 0 && <ExportNode nodeRef={ref} themeId={s.templateId} photos={photos} goals={goals} sizeKey={s.sizeKey} showText={showText} />}
-      <button data-testid="download" disabled={state === 'busy' || !photos.length} onClick={go} className={`${btn} w-full bg-stone-900 text-white disabled:opacity-50`}>
-        {state === 'busy' ? 'Preparing…' : state === 'error' ? 'Try again' : 'Download'}
-      </button>
-      {state === 'error' && <p role="alert" className="text-sm text-red-700">Something went wrong creating your image.</p>}
-      {state === 'done' && <p role="status" className="text-sm text-green-700">Saved as {exportFilename(s.sizeKey)}.</p>}
     </div>
   )
 }

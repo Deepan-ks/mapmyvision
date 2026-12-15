@@ -1,7 +1,7 @@
 import type { BoardSizeKey } from '../lib/sizes'
 
 export type Path = 'goals' | 'photos_only'
-export type StepId = 'welcome' | 'areas' | 'goals' | 'photos' | 'template' | 'size' | 'download'
+export type StepId = 'welcome' | 'areas' | 'goals' | 'photos' | 'template' | 'size' | 'download' | 'optin'
 
 export const AREAS = ['Career', 'Money', 'Health', 'Family', 'Learning', 'Travel', 'Home', 'Other'] as const
 export const MAX_AREAS = 3
@@ -15,6 +15,8 @@ export interface WizardState {
   photoIds: string[]
   templateId: string
   sizeKey: BoardSizeKey
+  /** Secret link key of the board saved online (kept in this browser so it can be deleted later). */
+  boardSecretKey: string | null
 }
 
 export const initialState: WizardState = {
@@ -25,11 +27,12 @@ export const initialState: WizardState = {
   photoIds: [],
   templateId: 'bento',
   sizeKey: 'story',
+  boardSecretKey: null,
 }
 
 /** Step order for each path lives in one place. */
 export const STEP_ORDER: Record<Path, StepId[]> = {
-  goals: ['welcome', 'areas', 'goals', 'photos', 'template', 'size', 'download'],
+  goals: ['welcome', 'areas', 'goals', 'photos', 'template', 'size', 'download', 'optin'],
   photos_only: ['welcome', 'photos', 'template', 'size', 'download'],
 }
 
@@ -45,6 +48,7 @@ export type Action =
   | { type: 'setPhotos'; ids: string[] }
   | { type: 'setTemplate'; id: string }
   | { type: 'setSize'; key: BoardSizeKey }
+  | { type: 'setBoardKey'; key: string | null }
   | { type: 'reset' }
   | { type: 'hydrate'; state: WizardState }
 
@@ -80,6 +84,8 @@ export function reducer(s: WizardState, a: Action): WizardState {
       return { ...s, templateId: a.id }
     case 'setSize':
       return { ...s, sizeKey: a.key }
+    case 'setBoardKey':
+      return { ...s, boardSecretKey: a.key }
     case 'reset':
       return initialState
     case 'hydrate':

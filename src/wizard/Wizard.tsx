@@ -4,7 +4,9 @@ import { clearPhotos } from '../lib/photoStore'
 import { forgetPhotoUrl } from '../lib/usePhotos'
 import { logEvent } from '../lib/events'
 import type { EventStep } from '../shared/rules'
-import { Areas, Download, Goals, Photos, Size, Template, Welcome } from './Steps'
+import { Areas, Goals, Photos, Size, Template, Welcome } from './Steps'
+import { Download } from './Download'
+import { OptIn } from './OptIn'
 
 /** Event logged when a step is entered (no personal data). */
 function enteredEvent(step: StepId, path: 'goals' | 'photos_only' | null): EventStep | null {
@@ -14,11 +16,12 @@ function enteredEvent(step: StepId, path: 'goals' | 'photos_only' | null): Event
     case 'template': return 'photos_added'
     case 'size': return 'template_chosen'
     case 'download': return 'size_chosen'
+    case 'optin': return 'optin_shown'
     default: return null
   }
 }
 
-const VIEWS: Record<StepId, typeof Welcome> = { welcome: Welcome, areas: Areas, goals: Goals, photos: Photos, template: Template, size: Size, download: Download }
+const VIEWS: Record<StepId, typeof Welcome> = { welcome: Welcome, areas: Areas, goals: Goals, photos: Photos, template: Template, size: Size, download: Download, optin: OptIn }
 
 export function Wizard() {
   const [s, d] = useReducer(reducer, undefined, loadState)
@@ -57,6 +60,7 @@ export function Wizard() {
 
   async function startOver() {
     await clearPhotos()
+    // keep the saved-board key so the person can still delete it from the Privacy page
     forgetPhotoUrl()
     clearState()
     d({ type: 'reset' })
