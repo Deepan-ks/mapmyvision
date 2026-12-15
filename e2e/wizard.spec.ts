@@ -61,7 +61,8 @@ test('refresh keeps progress; Start over clears it', async ({ page }) => {
   await page.waitForTimeout(500)
   await page.reload()
   await expect(page.locator('img')).toHaveCount(3, { timeout: 15_000 })
-  await page.getByText('Start over').click()
+  await page.getByRole('button', { name: 'Start over' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click()
   await expect(page.getByTestId('path-goals')).toBeVisible()
   await page.getByTestId('path-photos').click()
   await expect(page.locator('img')).toHaveCount(0)
@@ -180,12 +181,13 @@ test('adjust photos: drag and zoom change the preview and the downloaded image; 
   const tile = page.locator('[data-tile]').first()
   const before = await tile.getAttribute('data-crop-x')
   expect(before).toBe('0.500')
-  const box = (await tile.boundingBox())!
-  const cx = box.x + box.width / 2
-  const cy = box.y + box.height / 2
   await tile.click() // select it
   await expect(page.getByTestId('zoom')).toBeEnabled()
   await page.getByTestId('zoom').fill('2')
+  // measure after zooming: the layout can shift when the controls change
+  const box = (await tile.boundingBox())!
+  const cx = box.x + box.width / 2
+  const cy = box.y + box.height / 2
   await page.mouse.move(cx, cy)
   await page.mouse.down()
   await page.mouse.move(cx + 40, cy + 40, { steps: 5 })
@@ -244,3 +246,64 @@ test('reorder photos: moving a photo changes which one is Main, and the order su
   expect(await savedOrder()).toEqual(orderBefore)
   expect(new Set(orderBefore).size).toBe(3)
 })
+
+async function toAdjust(page: import('@playwright/test').Page, theme: string, n = 3) {
+  await page.getByTestId('path-photos').click()
+  await addFixturePhotos(page, n)
+  await expect(page.getByTestId('photo-item')).toHaveCount(n, { timeout: 30_000 })
+  await page.getByTestId('next').click()
+  await page.getByTestId(`theme-${theme}`).click()
+  await page.getByTestId('next').click()
+  await page.getByTestId('size-square').click()
+  await page.getByTestId('next').click()
+  await expect(page.getByRole('heading', { name: 'Adjust your photos' })).toBeVisible()
+}
+
+test('swap places: drag one photo onto another, or tap one then the other', async ({ page }) => {
+  await toAdjust(page, 'quiet')
+  const order = () => page.evaluate(() => JSON.parse(localStorage.getItem('mmv:state:v1')!).photoIds as string[])
+  const before = await order()
+  await page.getByTestId('mode-swap').click()
+  const tiles = page.locator('[data-tile]')
+  const a = (await tiles.nth(0).boundingBox())!
+  const c = (await tiles.nth(2).boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2, { steps: 6 })
+  await page.mouse.up()
+  const dragged = await order()
+  expect(dragged[0]).toBe(before[2])
+  expect(dragged[2]).toBe(before[0])
+  // tap one, then tap another
+  await tiles.nth(1).click()
+  await tiles.nth(2).click()
+  const tapped = await order()
+  expect(tapped[1]).toBe(dragged[2])
+  expect(tapped[2]).toBe(dragged[1])
+  // back to reframing: dragging pans again and does not swap
+  await page.getByTestId('mode-reframe').click()
+  await tiles.nth(0).click()
+  expect(await order()).toEqual(tapped)
+})
+
+test('preview opens the finished board without editing handles and closes with Escape', async ({ page }) => {
+  await toAdjust(page, 'polaroid')
+  await page.locator('[data-tile]').first().click() // selected: ring shows in the editor
+  await page.getByTestId('preview').click()
+  const dialog = page.getByRole('dialog', { name: 'Board preview' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.locator('[data-tile]')).toHaveCount(3)
+  expect(await dialog.locator('[data-tile]').first().evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('none')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
+for (const id of ['scrapbook', 'polaroid', 'quiet', 'lifegrid']) {
+  test(`${id}: downloads at the chosen size`, async ({ page }) => {
+    await toAdjust(page, id, 5)
+    await page.getByTestId('next').click()
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download').click()])
+    expect(pngSize(fs.readFileSync(await dl.path()))).toEqual({ width: 1080, height: 1080 })
+  })
+}
+

@@ -63,3 +63,13 @@ export function ExportNode({ nodeRef, ...props }: Props & { nodeRef: React.RefOb
     </div>
   )
 }
+
+/** A board preview that never grows taller than `maxHeight` (a CSS length such as "46dvh"), centred. */
+export function FitBoard({ maxHeight, ...props }: Props & { maxHeight: string; adjust?: Omit<AdjustContextValue, 'scale'> }) {
+  const s = BOARD_SIZES[props.sizeKey]
+  return (
+    <div style={{ width: `min(100%, calc(${maxHeight} * ${s.width / s.height}))`, margin: '0 auto' }}>
+      <BoardPreview {...props} />
+    </div>
+  )
+}
