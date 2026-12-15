@@ -102,7 +102,8 @@ export function Photos({ s, d }: P) {
         await addPhoto({ id, blob: p.blob, width: p.width, height: p.height, origWidth: p.origWidth, origHeight: p.origHeight, addedAt: Date.now() })
         ids.push(id)
         d({ type: 'setPhotos', ids: [...ids] })
-      } catch {
+      } catch (err) {
+        console.warn('photo intake failed', err)
         notes.push(`Could not read ${f.name}.`)
       }
     }
