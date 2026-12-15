@@ -61,7 +61,8 @@ test('refresh keeps progress; Start over clears it', async ({ page }) => {
   await page.waitForTimeout(500)
   await page.reload()
   await expect(page.locator('img')).toHaveCount(3, { timeout: 15_000 })
-  await page.getByText('Start over').click()
+  await page.getByRole('button', { name: 'Start over' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click()
   await expect(page.getByTestId('path-goals')).toBeVisible()
   await page.getByTestId('path-photos').click()
   await expect(page.locator('img')).toHaveCount(0)
@@ -180,12 +181,13 @@ test('adjust photos: drag and zoom change the preview and the downloaded image; 
   const tile = page.locator('[data-tile]').first()
   const before = await tile.getAttribute('data-crop-x')
   expect(before).toBe('0.500')
-  const box = (await tile.boundingBox())!
-  const cx = box.x + box.width / 2
-  const cy = box.y + box.height / 2
   await tile.click() // select it
   await expect(page.getByTestId('zoom')).toBeEnabled()
   await page.getByTestId('zoom').fill('2')
+  // measure after zooming: the layout can shift when the controls change
+  const box = (await tile.boundingBox())!
+  const cx = box.x + box.width / 2
+  const cy = box.y + box.height / 2
   await page.mouse.move(cx, cy)
   await page.mouse.down()
   await page.mouse.move(cx + 40, cy + 40, { steps: 5 })

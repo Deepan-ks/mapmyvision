@@ -102,7 +102,7 @@ export function reducer(s: WizardState, a: Action): WizardState {
     case 'setBoardKey':
       return { ...s, boardSecretKey: a.key }
     case 'reset':
-      return initialState
+      return { ...initialState, boardSecretKey: s.boardSecretKey }
     case 'hydrate':
       return a.state
   }

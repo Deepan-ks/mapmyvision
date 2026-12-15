@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { AREAS, MAX_AREAS, MAX_GOAL_LEN, type Action, type WizardState } from './state'
 import { MAX_PHOTOS, processPhoto } from '../lib/photoProcess'
 import { addPhoto, removePhoto } from '../lib/photoStore'
@@ -6,13 +6,19 @@ import { forgetPhotoUrl, usePhotos } from '../lib/usePhotos'
 import { moveItem } from '../lib/order'
 import { BOARD_SIZES, SIZE_KEYS } from '../lib/sizes'
 import { THEMES } from '../themes'
-import { Board, BoardPreview } from '../BoardStage'
+import { BoardPreview } from '../BoardStage'
 import { zoomCrop, DEFAULT_CROP, MAX_ZOOM, MIN_ZOOM } from '../themes/crop'
 import type { BoardGoal } from '../themes/types'
+import { Button } from '../ui/Button'
+import { Check, ChevronLeft, ChevronRight, Close, Plus, Warn } from '../ui/icons'
 
-interface P {
+export interface StepProps {
   s: WizardState
   d: (a: Action) => void
+  /** Phones only: the live board, to place where this step wants it. Null on desktop (it is in the side pane). */
+  stage?: ReactNode
+  selected?: string | null
+  onSelect?: (id: string | null) => void
 }
 
 export const goalList = (s: WizardState): BoardGoal[] =>
@@ -21,83 +27,97 @@ export const goalList = (s: WizardState): BoardGoal[] =>
 /** Photos with the crop chosen in the Adjust step applied. */
 export const withCrops = <T extends { id: string }>(photos: T[], crops: WizardState['crops']) => photos.map((p) => ({ ...p, crop: crops[p.id] }))
 
-const btn = 'rounded-xl px-4 py-3 font-semibold'
+const Lead = ({ title, children }: { title: string; children?: ReactNode }) => (
+  <div className="space-y-1.5">
+    <h2 className="text-3xl font-semibold">{title}</h2>
+    {children && <p className="max-w-prose text-slate">{children}</p>}
+  </div>
+)
 
-export function Welcome({ d }: P) {
-  return (
-    <div className="space-y-4">
-      <h1 className="text-3xl font-bold" style={{ fontFamily: '"Playfair Display", serif' }}>Map your vision</h1>
-      <p className="text-stone-600">Build a beautiful vision board in a minute. Your photos never leave your phone.</p>
-      <button data-testid="path-goals" className={`${btn} w-full bg-stone-900 text-white`} onClick={() => d({ type: 'choosePath', path: 'goals' })}>
-        With goals
-      </button>
-      <button data-testid="path-photos" className={`${btn} w-full border border-stone-900`} onClick={() => d({ type: 'choosePath', path: 'photos_only' })}>
-        Photos only
-      </button>
-    </div>
-  )
-}
-
-export function Areas({ s, d }: P) {
+export function Areas({ s, d }: StepProps) {
   const full = s.areas.length >= MAX_AREAS
   return (
-    <div className="space-y-3">
-      <h2 className="text-xl font-bold">Pick up to {MAX_AREAS} life areas</h2>
-      <div className="flex flex-wrap gap-2">
+    <>
+      <Lead title="Pick up to 3 areas of life">Each one gets a goal on your board. You have picked {s.areas.length} of {MAX_AREAS}.</Lead>
+      <div className="flex flex-wrap gap-2.5">
         {AREAS.map((a) => {
           const on = s.areas.includes(a)
           return (
-            <button key={a} data-testid={`area-${a}`} aria-pressed={on} onClick={() => d({ type: 'toggleArea', area: a })} className={`rounded-full px-4 py-2 border ${on ? 'bg-stone-900 text-white' : 'bg-white'}`}>
+            <button
+              key={a}
+              data-testid={`area-${a}`}
+              aria-pressed={on}
+              onClick={() => d({ type: 'toggleArea', area: a })}
+              className={`press inline-flex min-h-12 items-center gap-2 rounded-full border px-5 font-semibold ${on ? 'border-cobalt bg-cobalt text-white' : 'border-mist bg-print hover:border-ink'}`}
+            >
+              {on && <Check width={18} height={18} />}
               {a}
             </button>
           )
         })}
       </div>
-      {full && <p role="status" className="text-sm text-amber-700">You can pick at most {MAX_AREAS} areas. Remove one to choose another.</p>}
-    </div>
+      {full && (
+        <p role="status" className="text-sm font-medium text-danger">
+          You can pick at most {MAX_AREAS} areas. Remove one to choose another.
+        </p>
+      )}
+    </>
   )
 }
 
-export function Goals({ s, d }: P) {
+export function Goals({ s, d }: StepProps) {
   return (
-    <div className="space-y-4">
-      <h2 className="text-xl font-bold">One goal for each area</h2>
-      {s.areas.map((a) => (
-        <label key={a} className="block">
-          <span className="text-sm font-semibold">{a}</span>
-          <input
-            data-testid={`goal-${a}`}
-            maxLength={MAX_GOAL_LEN}
-            value={s.goals[a] ?? ''}
-            onChange={(e) => d({ type: 'setGoal', area: a, text: e.target.value })}
-            className="mt-1 w-full rounded-lg border p-3"
-            placeholder="What do you want to achieve?"
-          />
-          <span className="text-xs text-stone-500">{(s.goals[a] ?? '').length}/{MAX_GOAL_LEN}</span>
-        </label>
-      ))}
-    </div>
+    <>
+      <Lead title="What do you want from each?">One line is enough. It appears on your board.</Lead>
+      <div className="space-y-5">
+        {s.areas.map((a) => {
+          const len = (s.goals[a] ?? '').length
+          return (
+            <label key={a} className="block">
+              <span className="font-semibold">{a}</span>
+              <input
+                data-testid={`goal-${a}`}
+                maxLength={MAX_GOAL_LEN}
+                value={s.goals[a] ?? ''}
+                onChange={(e) => d({ type: 'setGoal', area: a, text: e.target.value })}
+                className="mt-1.5 min-h-12 w-full rounded-control border border-mist bg-print px-4 text-lg placeholder:text-slate/70 focus:border-cobalt"
+                placeholder="For example: run my first 10K"
+                enterKeyHint="next"
+              />
+              <span className={`mt-1 block text-right text-xs ${len > MAX_GOAL_LEN - 20 ? 'text-danger' : 'text-slate'}`}>{len}/{MAX_GOAL_LEN}</span>
+            </label>
+          )
+        })}
+      </div>
+    </>
   )
 }
 
-export function Photos({ s, d }: P) {
+export function Photos({ s, d }: StepProps) {
   const { photos, missing } = usePhotos(s.photoIds)
   const [msg, setMsg] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const busy = progress !== null
+  const anySmall = photos.some((p) => p.tooSmall)
 
   async function onFiles(files: FileList | null) {
-    if (!files) return
-    setBusy(true)
+    if (!files || !files.length) return
+    const list = Array.from(files)
     const ids = [...s.photoIds]
     const notes: string[] = []
-    for (const f of Array.from(files)) {
+    const queue = list.filter((f) => {
       if (!f.type.startsWith('image/')) {
-        notes.push(`${f.name} is not an image.`)
-        continue
+        notes.push(`${f.name} is not a photo, so it was skipped.`)
+        return false
       }
+      return true
+    })
+    setProgress({ done: 0, total: queue.length })
+    let done = 0
+    for (const f of queue) {
       if (ids.length >= MAX_PHOTOS) {
-        notes.push(`You can add up to ${MAX_PHOTOS} photos.`)
+        notes.push(`The limit is ${MAX_PHOTOS} photos. The rest were not added.`)
         break
       }
       try {
@@ -108,11 +128,12 @@ export function Photos({ s, d }: P) {
         d({ type: 'setPhotos', ids: [...ids] })
       } catch (err) {
         console.warn('photo intake failed', err)
-        notes.push(`Could not read ${f.name}.`)
+        notes.push(`${f.name} could not be read. Try saving it as a JPEG.`)
       }
+      setProgress({ done: ++done, total: queue.length })
     }
     setMsg([...new Set(notes)].join(' '))
-    setBusy(false)
+    setProgress(null)
     if (input.current) input.current.value = ''
   }
 
@@ -122,88 +143,133 @@ export function Photos({ s, d }: P) {
     d({ type: 'setPhotos', ids: s.photoIds.filter((x) => x !== id) })
   }
 
+  const full = s.photoIds.length >= MAX_PHOTOS
   return (
-    <div className="space-y-3">
-      <h2 className="text-xl font-bold">Add your photos ({s.photoIds.length}/{MAX_PHOTOS})</h2>
-      <p className="text-sm text-stone-600">The first photo is the main one in most templates. Use the arrows to change the order.</p>
-      <input ref={input} data-testid="photo-input" type="file" accept="image/*" multiple disabled={busy} onChange={(e) => onFiles(e.target.files)} className="block w-full" />
-      {busy && <p role="status">Processing photos…</p>}
-      {msg && <p role="alert" className="text-sm text-red-700">{msg}</p>}
-      {missing.length > 0 && <p className="text-sm text-amber-700">{missing.length} photo(s) were not found and were dropped.</p>}
-      <div className="grid grid-cols-3 gap-2">
+    <>
+      <Lead title="Add your photos">
+        Up to {MAX_PHOTOS}. The first is the main photo in most templates. They are resized and kept on this device only.
+      </Lead>
+      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4" aria-label={`${s.photoIds.length} of ${MAX_PHOTOS} photos added`}>
+        {!full && (
+          <div className={`relative flex aspect-square flex-col items-center justify-center gap-1 rounded-print border-2 border-dashed ${busy ? 'border-mist text-slate' : 'border-cobalt/60 bg-cobalt-wash text-cobalt'}`}>
+            <Plus width={28} height={28} />
+            <span className="text-sm font-semibold">{busy ? `${progress!.done}/${progress!.total}` : s.photoIds.length ? 'Add more' : 'Add photos'}</span>
+            <input ref={input} data-testid="photo-input" aria-label="Add photos" type="file" accept="image/*" multiple disabled={busy} onChange={(e) => onFiles(e.target.files)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+          </div>
+        )}
         {photos.map((p, i) => (
-          <div key={p.id} className="relative" data-testid="photo-item">
-            <img src={p.url} alt="" className="aspect-square w-full rounded-lg object-cover" />
-            <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 text-xs text-white">{i === 0 ? 'Main' : i + 1}</span>
-            {p.tooSmall && <span className="absolute bottom-8 left-1 rounded bg-amber-500 px-1 text-xs">Small</span>}
-            <button aria-label="Remove photo" onClick={() => remove(p.id)} className="absolute right-1 top-1 rounded-full bg-black/70 px-2 text-white">×</button>
-            <div className="mt-1 flex justify-between">
-              <button aria-label="Move photo earlier" disabled={i === 0} onClick={() => d({ type: 'setPhotos', ids: moveItem(s.photoIds, i, i - 1) })} className="rounded border px-3 py-1 disabled:opacity-30">←</button>
-              <button aria-label="Move photo later" disabled={i === photos.length - 1} onClick={() => d({ type: 'setPhotos', ids: moveItem(s.photoIds, i, i + 1) })} className="rounded border px-3 py-1 disabled:opacity-30">→</button>
+          <div key={p.id} data-testid="photo-item" className="relative aspect-square overflow-hidden rounded-print bg-mist shadow-print">
+            <img src={p.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+            <span className={`absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${i === 0 ? 'bg-marigold text-ink' : 'bg-ink/70 text-white'}`}>{i === 0 ? 'Main' : i + 1}</span>
+            <button aria-label="Remove photo" onClick={() => remove(p.id)} className="press absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-ink/70 text-white">
+              <Close width={16} height={16} />
+            </button>
+            <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-ink/70 to-transparent p-1 pt-5">
+              <button aria-label="Move photo earlier" disabled={i === 0} onClick={() => d({ type: 'setPhotos', ids: moveItem(s.photoIds, i, i - 1) })} className="press flex h-8 w-8 items-center justify-center rounded-full text-white disabled:opacity-25">
+                <ChevronLeft width={18} height={18} />
+              </button>
+              <button aria-label="Move photo later" disabled={i === photos.length - 1} onClick={() => d({ type: 'setPhotos', ids: moveItem(s.photoIds, i, i + 1) })} className="press flex h-8 w-8 items-center justify-center rounded-full text-white disabled:opacity-25">
+                <ChevronRight width={18} height={18} />
+              </button>
             </div>
           </div>
         ))}
       </div>
-    </div>
+      {busy && <p aria-live="polite" className="text-sm text-slate">Adding photo {Math.min(progress!.done + 1, progress!.total)} of {progress!.total}…</p>}
+      {msg && (
+        <p role="alert" className="flex gap-2 text-sm font-medium text-danger">
+          <Warn width={18} height={18} className="mt-0.5 shrink-0" />
+          {msg}
+        </p>
+      )}
+      {missing.length > 0 && <p className="text-sm text-slate">{missing.length} photo(s) were no longer on this device and were removed from your board.</p>}
+      {anySmall && <p className="text-sm text-slate">Photos marked small may look soft in an A4 print. They are fine for a phone wallpaper.</p>}
+    </>
   )
 }
 
-export function Template({ s, d }: P) {
+export function Template({ s, d }: StepProps) {
   const { photos } = usePhotos(s.photoIds)
   const goals = goalList(s)
   return (
-    <div className="space-y-3">
-      <h2 className="text-xl font-bold">Choose a template</h2>
-      <div className="grid grid-cols-2 gap-3">
-        {THEMES.map((t) => (
-          <button key={t.id} data-testid={`theme-${t.id}`} aria-pressed={s.templateId === t.id} onClick={() => d({ type: 'setTemplate', id: t.id })} className={`rounded-xl border-2 p-2 text-left ${s.templateId === t.id ? 'border-stone-900' : 'border-transparent bg-white'}`}>
-            <BoardPreview themeId={t.id} photos={withCrops(photos, s.crops)} goals={goals} sizeKey="story" showText={s.path === 'goals'} />
-            <div className="mt-1 text-sm font-semibold">{t.name}</div>
-          </button>
-        ))}
+    <>
+      <Lead title="Choose a template">Previews use your own photos.</Lead>
+      <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-3 lg:-mx-8 lg:px-8" style={{ scrollbarWidth: 'none' }}>
+        {THEMES.map((t) => {
+          const on = s.templateId === t.id
+          return (
+            <button
+              key={t.id}
+              data-testid={`theme-${t.id}`}
+              aria-pressed={on}
+              onClick={() => d({ type: 'setTemplate', id: t.id })}
+              className={`press w-[58%] shrink-0 snap-center rounded-sheet p-2.5 text-left sm:w-56 ${on ? 'bg-print ring-2 ring-cobalt shadow-print' : 'bg-print/60 ring-1 ring-mist'}`}
+            >
+              <BoardPreview themeId={t.id} photos={withCrops(photos, s.crops)} goals={goals} sizeKey="story" showText={s.path === 'goals'} />
+              <span className="mt-2 flex items-center justify-between px-1 font-semibold">
+                {t.name}
+                {on && <Check width={18} height={18} className="text-cobalt" />}
+              </span>
+            </button>
+          )
+        })}
       </div>
-    </div>
+    </>
   )
 }
 
-export function Size({ s, d }: P) {
+export function Size({ s, d, stage }: StepProps) {
   const { photos } = usePhotos(s.photoIds)
   const small = photos.filter((p) => p.tooSmall).length
   return (
-    <div className="space-y-3">
-      <h2 className="text-xl font-bold">Choose a size</h2>
-      {SIZE_KEYS.map((k) => (
-        <button key={k} data-testid={`size-${k}`} aria-pressed={s.sizeKey === k} onClick={() => d({ type: 'setSize', key: k })} className={`block w-full rounded-xl border-2 p-4 text-left ${s.sizeKey === k ? 'border-stone-900 bg-white' : 'border-transparent bg-white/60'}`}>
-          <div className="font-semibold">{BOARD_SIZES[k].label}</div>
-          <div className="text-sm text-stone-500">{BOARD_SIZES[k].ratio} · {BOARD_SIZES[k].width}×{BOARD_SIZES[k].height}</div>
-        </button>
-      ))}
+    <>
+      <Lead title="Choose a size" />
+      {stage}
+      <div className="space-y-2.5">
+        {SIZE_KEYS.map((k) => {
+          const z = BOARD_SIZES[k]
+          const on = s.sizeKey === k
+          return (
+            <button
+              key={k}
+              data-testid={`size-${k}`}
+              aria-pressed={on}
+              onClick={() => d({ type: 'setSize', key: k })}
+              className={`press flex w-full items-center gap-4 rounded-control p-3 text-left ${on ? 'bg-print ring-2 ring-cobalt' : 'bg-print/60 ring-1 ring-mist hover:ring-ink'}`}
+            >
+              <span className="flex h-14 w-14 items-center justify-center">
+                <span className={`block rounded-[3px] border-2 ${on ? 'border-cobalt bg-cobalt-wash' : 'border-slate'}`} style={{ height: 48, width: Math.round((48 * z.width) / z.height) }} />
+              </span>
+              <span className="flex-1">
+                <span className="block font-semibold">{z.label}</span>
+                <span className="block text-sm text-slate">{z.ratio}, {z.width} × {z.height} px</span>
+              </span>
+              {on && <Check className="text-cobalt" />}
+            </button>
+          )
+        })}
+      </div>
       {s.sizeKey === 'a4' && small > 0 && (
-        <p role="status" className="text-sm text-amber-700">{small} photo(s) are low resolution and may look soft in an A4 print.</p>
+        <p role="status" className="flex gap-2 text-sm font-medium text-danger">
+          <Warn width={18} height={18} className="mt-0.5 shrink-0" />
+          {small} photo(s) are low resolution and may look soft in an A4 print.
+        </p>
       )}
-    </div>
+    </>
   )
 }
 
-export function Adjust({ s, d }: P) {
-  const { photos } = usePhotos(s.photoIds)
-  const [selected, setSelected] = useState<string | null>(null)
-  const goals = goalList(s)
+export function Adjust({ s, d, stage, selected }: StepProps) {
   const crop = (selected && s.crops[selected]) || DEFAULT_CROP
   return (
-    <div className="space-y-3">
-      <h2 className="text-xl font-bold">Adjust your photos</h2>
-      <p className="text-sm text-stone-600">Tap a photo, then drag it to choose what shows. If it will not move, zoom in first: a photo that already fits its frame has nothing to slide.</p>
-      <BoardPreview
-        themeId={s.templateId}
-        photos={withCrops(photos, s.crops)}
-        goals={goals}
-        sizeKey={s.sizeKey}
-        showText={s.path === 'goals'}
-        adjust={{ selectedId: selected, onSelect: setSelected, onCrop: (id, c) => d({ type: 'setCrop', id, crop: c }) }}
-      />
-      <div className="space-y-2 rounded-xl bg-white p-3">
-        <label className="block text-sm font-semibold" htmlFor="zoom">Zoom</label>
+    <>
+      <Lead title="Adjust your photos">Tap a photo, then drag it to choose what shows. If it will not move, zoom in first: a photo that already fits its frame has nothing to slide.</Lead>
+      {stage}
+      <div className="space-y-3 rounded-sheet bg-print p-4 shadow-print">
+        <div className="flex items-center justify-between">
+          <label htmlFor="zoom" className="font-semibold">Zoom</label>
+          <span className="text-sm text-slate" aria-hidden>{crop.zoom.toFixed(1)}×</span>
+        </div>
         <input
           id="zoom"
           data-testid="zoom"
@@ -214,15 +280,15 @@ export function Adjust({ s, d }: P) {
           value={crop.zoom}
           disabled={!selected}
           onChange={(e) => selected && d({ type: 'setCrop', id: selected, crop: zoomCrop(crop, Number(e.target.value)) })}
-          className="w-full"
+          className="h-10 w-full accent-cobalt"
         />
-        <button data-testid="reset-photo" disabled={!selected} onClick={() => selected && d({ type: 'resetCrop', id: selected })} className="rounded-lg border px-3 py-2 text-sm font-semibold disabled:opacity-40">
-          Reset this photo
-        </button>
-        {!selected && <p className="text-xs text-stone-500">Select a photo first.</p>}
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-slate">{selected ? 'Photo selected.' : 'Select a photo on the board.'}</p>
+          <Button data-testid="reset-photo" variant="secondary" className="min-h-11 px-4 text-sm" disabled={!selected} onClick={() => selected && d({ type: 'resetCrop', id: selected })}>
+            Reset this photo
+          </Button>
+        </div>
       </div>
-    </div>
+    </>
   )
 }
-
-export { Board }

@@ -1,12 +1,19 @@
-import { useEffect, useReducer, useRef } from 'react'
-import { canProceed, clearState, loadState, reducer, saveState, stepsFor, type StepId } from './state'
+import { useEffect, useReducer, useRef, useState } from 'react'
+import { canProceed, loadState, reducer, saveState, stepsFor, type StepId, type WizardState } from './state'
 import { clearPhotos } from '../lib/photoStore'
-import { forgetPhotoUrl } from '../lib/usePhotos'
+import { forgetPhotoUrl, usePhotos } from '../lib/usePhotos'
 import { logEvent } from '../lib/events'
+import { samplePhotos } from '../lib/samplePhotos'
+import { useDesktop } from '../lib/useMedia'
 import type { EventStep } from '../shared/rules'
-import { Adjust, Areas, Goals, Photos, Size, Template, Welcome } from './Steps'
+import type { BoardPhoto } from '../themes/types'
+import { Adjust, Areas, Goals, Photos, Size, Template, goalList, withCrops, type StepProps } from './Steps'
 import { Download } from './Download'
 import { OptIn } from './OptIn'
+import { Welcome } from './Welcome'
+import { FitBoard } from '../BoardStage'
+import { Shell } from '../ui/Shell'
+import { Button } from '../ui/Button'
 
 /** Event logged when a step is entered (no personal data). */
 function enteredEvent(step: StepId, path: 'goals' | 'photos_only' | null): EventStep | null {
@@ -21,10 +28,33 @@ function enteredEvent(step: StepId, path: 'goals' | 'photos_only' | null): Event
   }
 }
 
-const VIEWS: Record<StepId, typeof Welcome> = { welcome: Welcome, areas: Areas, goals: Goals, photos: Photos, template: Template, size: Size, adjust: Adjust, download: Download, optin: OptIn }
+const TITLES: Record<StepId, string> = {
+  welcome: '', areas: 'Life areas', goals: 'Your goals', photos: 'Photos', template: 'Template',
+  size: 'Size', adjust: 'Fine-tune', download: 'Download', optin: 'Reminders',
+}
+const NEXT_LABEL: Partial<Record<StepId, string>> = { template: 'Use this template', download: 'WhatsApp reminders (optional)' }
+const HINT: Partial<Record<StepId, string>> = { areas: 'Pick at least one area', goals: 'Write a goal for each area', photos: 'Add at least one photo' }
+/** Where the live board sits on phones (on desktop it is always in the side pane). */
+const PHONE_STAGE: Partial<Record<StepId, string>> = { size: '40dvh', adjust: '46dvh', download: '44dvh' }
+
+type View = (p: StepProps) => JSX.Element
+const VIEWS: Partial<Record<StepId, View>> = { areas: Areas, goals: Goals, photos: Photos, template: Template, size: Size, adjust: Adjust, download: Download as View, optin: OptIn as View }
+
+function useSamples() {
+  const [p, setP] = useState<BoardPhoto[]>([])
+  useEffect(() => {
+    void samplePhotos().then(setP)
+  }, [])
+  return p
+}
 
 export function Wizard() {
   const [s, d] = useReducer(reducer, undefined, loadState)
+  const [selected, setSelected] = useState<string | null>(null)
+  const desktop = useDesktop()
+  const { photos } = usePhotos(s.photoIds)
+  const samples = useSamples()
+
   // Saved immediately (the state is a few ids): a debounce loses the last change when the person navigates away.
   useEffect(() => {
     saveState(s)
@@ -36,11 +66,12 @@ export function Wizard() {
   useEffect(() => {
     if (prev.current === s.step) return
     prev.current = s.step
+    setSelected(null)
     const ev = enteredEvent(s.step, s.path)
     if (ev) logEvent(ev)
     if (fromPop.current) fromPop.current = false
     else try { history.pushState({ mmvStep: s.step }, '') } catch { /* sandboxed frame */ }
-  }, [s.step])
+  }, [s.step, s.path])
   useEffect(() => {
     logEvent('landing')
     try { history.replaceState({ mmvStep: s.step }, '') } catch { /* sandboxed frame */ }
@@ -54,39 +85,59 @@ export function Wizard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const order = stepsFor(s.path)
-  const i = order.indexOf(s.step)
-  const View = VIEWS[s.step]
-  const last = i === order.length - 1
-
   async function startOver() {
     await clearPhotos()
-    // keep the saved-board key so the person can still delete it from the Privacy page
     forgetPhotoUrl()
-    clearState()
-    d({ type: 'reset' })
+    setSelected(null)
+    d({ type: 'reset' }) // keeps the saved-board key so a board saved online can still be deleted
   }
 
+  if (s.step === 'welcome') return <Welcome d={d} />
+
+  const order = stepsFor(s.path)
+  const i = order.indexOf(s.step)
+  const last = i === order.length - 1
+  const View = VIEWS[s.step]!
+
+  const board = (maxHeight: string) => (
+    <FitBoard
+      maxHeight={maxHeight}
+      themeId={s.templateId}
+      photos={photos.length ? withCrops(photos, s.crops) : samples}
+      goals={goalList(s)}
+      sizeKey={s.sizeKey}
+      showText={s.path === 'goals'}
+      adjust={s.step === 'adjust' ? { selectedId: selected, onSelect: setSelected, onCrop: (id, crop) => d({ type: 'setCrop', id, crop }) } : undefined}
+    />
+  )
+  const phoneHeight = PHONE_STAGE[s.step]
+  const stage = !desktop && phoneHeight ? board(phoneHeight) : undefined
+
+  const ok = canProceed(s)
+  const hint = !ok ? HINT[s.step] : undefined
+  const dock = last ? null : (
+    <div className="mx-auto flex max-w-xl items-center gap-3">
+      {hint && <p className="flex-1 text-sm text-slate">{hint}</p>}
+      <Button data-testid="next" disabled={!ok} className={hint ? 'shrink-0' : 'w-full'} onClick={() => d({ type: 'next' })}>
+        {NEXT_LABEL[s.step] ?? 'Continue'}
+      </Button>
+    </div>
+  )
+
   return (
-    <main className="mx-auto max-w-md p-4 pb-24">
-      {s.step !== 'welcome' && (
-        <div className="mb-4 flex items-center justify-between text-sm text-stone-500" data-testid="stepper">
-          <span>Step {i + 1} of {order.length}</span>
-          <button onClick={startOver} className="underline">Start over</button>
-        </div>
-      )}
-      <View s={s} d={d} />
-      <p className="mt-8 text-center text-xs text-stone-400"><a href="#privacy" className="underline">Privacy</a></p>
-      {s.step !== 'welcome' && (
-        <div className="fixed inset-x-0 bottom-0 flex gap-3 border-t bg-white p-3">
-          <button onClick={() => d({ type: 'back' })} className="flex-1 rounded-xl border px-4 py-3 font-semibold">Back</button>
-          {!last && (
-            <button data-testid="next" disabled={!canProceed(s)} onClick={() => d({ type: 'next' })} className="flex-1 rounded-xl bg-stone-900 px-4 py-3 font-semibold text-white disabled:opacity-40">
-              Next
-            </button>
-          )}
-        </div>
-      )}
-    </main>
+    <Shell
+      index={i}
+      total={order.length}
+      title={TITLES[s.step]}
+      onBack={() => d({ type: 'back' })}
+      onStartOver={startOver}
+      pane={desktop ? board('calc(100dvh - 8rem)') : null}
+      dock={dock}
+    >
+      <View s={s as WizardState} d={d} stage={stage} selected={selected} onSelect={setSelected} />
+      <p className="pt-2 text-center text-xs text-slate">
+        <a href="#privacy" className="underline underline-offset-2">Privacy</a>
+      </p>
+    </Shell>
   )
 }

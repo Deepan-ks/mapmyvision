@@ -21,6 +21,9 @@ Work only on the task you were given. Before you finish, `typecheck`, `test` and
 ## Photo rules
 1 to 15 photos. On add: apply EXIF orientation, downscale so the long side is at most 2000 px, re-encode JPEG 0.85, store Blob plus original size in IndexedDB (database `mmv`, store `photos`). Flag photos whose original long side is under 1200 px as too small for print. Process one at a time. Originals never leave the phone.
 
+## UI
+App chrome lives in `src/ui` (Shell, Button, icons) and `src/wizard`. Design tokens are in `tailwind.config.js` and `src/index.css` (lightbox/ink/cobalt palette, Bricolage Grotesque + Instrument Sans). Phone: segmented progress header, thumb-reach bottom dock, one task per screen. Desktop (>=1024px): two panes with a live board on the right. Board themes are styled separately in `src/themes`.
+
 ## Themes
 Interface: `Theme({photos, goals, size, showText})`, rendered at the exact export pixel size. The preview scales it with a CSS transform and export uses a hidden full-size copy of the same component. Must handle 1 to 15 photos, 0 to 3 goals, goal text of 140 characters (clamp, never overflow) and `showText=false`. Fonts are self-hosted (`@fontsource`), never a CDN. **Every theme must draw photos with `PhotoTile` (`src/themes/common.tsx`)**: it applies each photo's crop (the drag and zoom from the Adjust step) and is what makes photos draggable in the Adjust preview. A theme that draws its own `<img>` will ignore the person's adjustments. Themes live in `src/themes/<name>/` and are registered in `src/themes/index.ts`. Layout helper: `src/themes/layout.ts`.
 
