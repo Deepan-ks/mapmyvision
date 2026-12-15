@@ -28,7 +28,7 @@ export const initialState: WizardState = {
   areas: [],
   goals: {},
   photoIds: [],
-  templateId: 'bento',
+  templateId: 'scrapbook',
   sizeKey: 'story',
   boardSecretKey: null,
   crops: {},
@@ -50,6 +50,7 @@ export type Action =
   | { type: 'toggleArea'; area: string }
   | { type: 'setGoal'; area: string; text: string }
   | { type: 'setPhotos'; ids: string[] }
+  | { type: 'swapPhotos'; a: string; b: string }
   | { type: 'setTemplate'; id: string }
   | { type: 'setSize'; key: BoardSizeKey }
   | { type: 'setCrop'; id: string; crop: Crop }
@@ -87,6 +88,14 @@ export function reducer(s: WizardState, a: Action): WizardState {
     case 'setPhotos': {
       const crops = Object.fromEntries(Object.entries(s.crops).filter(([id]) => a.ids.includes(id)))
       return { ...s, photoIds: a.ids, crops }
+    }
+    case 'swapPhotos': {
+      const i = s.photoIds.indexOf(a.a)
+      const j = s.photoIds.indexOf(a.b)
+      if (i < 0 || j < 0 || i === j) return s
+      const photoIds = s.photoIds.slice()
+      ;[photoIds[i], photoIds[j]] = [photoIds[j], photoIds[i]]
+      return { ...s, photoIds }
     }
     case 'setCrop':
       return { ...s, crops: { ...s.crops, [a.id]: a.crop } }

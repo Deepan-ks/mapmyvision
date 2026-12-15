@@ -19,6 +19,8 @@ export interface StepProps {
   stage?: ReactNode
   selected?: string | null
   onSelect?: (id: string | null) => void
+  mode?: 'reframe' | 'swap'
+  onMode?: (m: 'reframe' | 'swap') => void
 }
 
 export const goalList = (s: WizardState): BoardGoal[] =>
@@ -259,11 +261,29 @@ export function Size({ s, d, stage }: StepProps) {
   )
 }
 
-export function Adjust({ s, d, stage, selected }: StepProps) {
+export function Adjust({ s, d, stage, selected, mode = 'reframe', onMode }: StepProps) {
   const crop = (selected && s.crops[selected]) || DEFAULT_CROP
   return (
     <>
-      <Lead title="Adjust your photos">Tap a photo, then drag it to choose what shows. If it will not move, zoom in first: a photo that already fits its frame has nothing to slide.</Lead>
+      <Lead title="Adjust your photos">
+        {mode === 'swap'
+          ? 'Drag a photo onto another one to swap their places, or tap one photo and then the other.'
+          : 'Tap a photo, then drag it to choose what shows. If it will not move, zoom in first: a photo that already fits its frame has nothing to slide.'}
+      </Lead>
+      <div role="group" aria-label="What to do with photos" className="grid grid-cols-2 gap-1 rounded-control bg-mist/60 p-1">
+        {([['reframe', 'Move inside frame'], ['swap', 'Swap places']] as const).map(([m, label]) => (
+          <button
+            key={m}
+            type="button"
+            data-testid={`mode-${m}`}
+            aria-pressed={mode === m}
+            onClick={() => onMode?.(m)}
+            className={`press min-h-11 rounded-[10px] text-sm font-semibold ${mode === m ? 'bg-print text-ink shadow-print' : 'text-slate'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       {stage}
       <div className="space-y-3 rounded-sheet bg-print p-4 shadow-print">
         <div className="flex items-center justify-between">
@@ -278,7 +298,7 @@ export function Adjust({ s, d, stage, selected }: StepProps) {
           max={MAX_ZOOM}
           step={0.05}
           value={crop.zoom}
-          disabled={!selected}
+          disabled={!selected || mode === 'swap'}
           onChange={(e) => selected && d({ type: 'setCrop', id: selected, crop: zoomCrop(crop, Number(e.target.value)) })}
           className="h-10 w-full accent-cobalt"
         />

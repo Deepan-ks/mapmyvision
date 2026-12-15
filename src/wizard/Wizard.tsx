@@ -13,6 +13,7 @@ import { OptIn } from './OptIn'
 import { Welcome } from './Welcome'
 import { FitBoard } from '../BoardStage'
 import { Shell } from '../ui/Shell'
+import { PreviewDialog } from '../ui/PreviewDialog'
 import { Button } from '../ui/Button'
 
 /** Event logged when a step is entered (no personal data). */
@@ -38,6 +39,7 @@ const HINT: Partial<Record<StepId, string>> = { areas: 'Pick at least one area',
 const PHONE_STAGE: Partial<Record<StepId, string>> = { size: '40dvh', adjust: '46dvh', download: '44dvh' }
 
 type View = (p: StepProps) => JSX.Element
+const PREVIEW_STEPS: StepId[] = ['template', 'size', 'adjust']
 const VIEWS: Partial<Record<StepId, View>> = { areas: Areas, goals: Goals, photos: Photos, template: Template, size: Size, adjust: Adjust, download: Download as View, optin: OptIn as View }
 
 function useSamples() {
@@ -51,6 +53,8 @@ function useSamples() {
 export function Wizard() {
   const [s, d] = useReducer(reducer, undefined, loadState)
   const [selected, setSelected] = useState<string | null>(null)
+  const [mode, setMode] = useState<'reframe' | 'swap'>('reframe')
+  const [previewing, setPreviewing] = useState(false)
   const desktop = useDesktop()
   const { photos } = usePhotos(s.photoIds)
   const samples = useSamples()
@@ -67,6 +71,7 @@ export function Wizard() {
     if (prev.current === s.step) return
     prev.current = s.step
     setSelected(null)
+    setMode('reframe')
     const ev = enteredEvent(s.step, s.path)
     if (ev) logEvent(ev)
     if (fromPop.current) fromPop.current = false
@@ -107,7 +112,7 @@ export function Wizard() {
       goals={goalList(s)}
       sizeKey={s.sizeKey}
       showText={s.path === 'goals'}
-      adjust={s.step === 'adjust' ? { selectedId: selected, onSelect: setSelected, onCrop: (id, crop) => d({ type: 'setCrop', id, crop }) } : undefined}
+      adjust={s.step === 'adjust' ? { selectedId: selected, mode, onSelect: setSelected, onCrop: (id, crop) => d({ type: 'setCrop', id, crop }), onSwap: (a, b) => { d({ type: 'swapPhotos', a, b }); setSelected(null) } } : undefined}
     />
   )
   const phoneHeight = PHONE_STAGE[s.step]
@@ -131,10 +136,23 @@ export function Wizard() {
       title={TITLES[s.step]}
       onBack={() => d({ type: 'back' })}
       onStartOver={startOver}
+      onPreview={PREVIEW_STEPS.includes(s.step) ? () => setPreviewing(true) : undefined}
       pane={desktop ? board('calc(100dvh - 8rem)') : null}
       dock={dock}
     >
-      <View s={s as WizardState} d={d} stage={stage} selected={selected} onSelect={setSelected} />
+      <View s={s as WizardState} d={d} stage={stage} selected={selected} onSelect={setSelected} mode={mode} onMode={setMode} />
+      {previewing && (
+        <PreviewDialog onClose={() => setPreviewing(false)}>
+          <FitBoard
+            maxHeight="calc(100dvh - 11rem)"
+            themeId={s.templateId}
+            photos={photos.length ? withCrops(photos, s.crops) : samples}
+            goals={goalList(s)}
+            sizeKey={s.sizeKey}
+            showText={s.path === 'goals'}
+          />
+        </PreviewDialog>
+      )}
       <p className="pt-2 text-center text-xs text-slate">
         <a href="#privacy" className="underline underline-offset-2">Privacy</a>
       </p>

@@ -30,7 +30,7 @@ function HeroBoard() {
   return (
     <div style={{ width: `min(100%, calc(${maxH} * 0.5625))`, aspectRatio: '9 / 16', margin: '0 auto', position: 'relative' }}>
       {ready &&
-        THEMES.map((theme, n) => (
+        THEMES.slice(0, 3).map((theme, n) => (
           <div
             key={theme.id}
             role="img"
@@ -38,7 +38,7 @@ function HeroBoard() {
             aria-hidden={n !== i}
             style={{ position: 'absolute', inset: 0, opacity: n === i ? 1 : 0, transition: 'opacity 900ms ease-in-out', pointerEvents: 'none' }}
           >
-            <BoardPreview themeId={theme.id} photos={photos.slice(0, theme.id === 'bento' ? 6 : 5)} goals={SAMPLE_GOALS} sizeKey="story" showText />
+            <BoardPreview themeId={theme.id} photos={photos.slice(0, 5)} goals={SAMPLE_GOALS} sizeKey="story" showText />
           </div>
         ))}
     </div>
