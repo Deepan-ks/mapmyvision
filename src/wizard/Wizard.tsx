@@ -12,6 +12,7 @@ import { Download } from './Download'
 import { OptIn } from './OptIn'
 import { Welcome } from './Welcome'
 import { FitBoard } from '../BoardStage'
+import { accentHex } from '../lib/colour'
 import { Shell } from '../ui/Shell'
 import { PreviewDialog } from '../ui/PreviewDialog'
 import { Button } from '../ui/Button'
@@ -112,6 +113,7 @@ export function Wizard() {
       goals={goalList(s)}
       sizeKey={s.sizeKey}
       showText={s.path === 'goals'}
+      accent={accentHex(s.accent)}
       adjust={s.step === 'adjust' ? { selectedId: selected, mode, onSelect: setSelected, onCrop: (id, crop) => d({ type: 'setCrop', id, crop }), onSwap: (a, b) => { d({ type: 'swapPhotos', a, b }); setSelected(null) } } : undefined}
     />
   )
@@ -150,11 +152,12 @@ export function Wizard() {
             goals={goalList(s)}
             sizeKey={s.sizeKey}
             showText={s.path === 'goals'}
+            accent={accentHex(s.accent)}
           />
         </PreviewDialog>
       )}
       <p className="pt-2 text-center text-xs text-slate">
-        <a href="#privacy" className="underline underline-offset-2">Privacy</a>
+        <a href="#privacy" className="inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2">Privacy</a>
       </p>
     </Shell>
   )

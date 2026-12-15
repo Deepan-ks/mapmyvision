@@ -61,7 +61,7 @@ export function Welcome({ d }: { d: (a: Action) => void }) {
           <Button data-testid="path-photos" variant="secondary" className="sm:flex-1" onClick={() => d({ type: 'choosePath', path: 'photos_only' })}>Just photos</Button>
         </div>
         <p className="text-sm text-slate">
-          No account. <a href="#privacy" className="underline underline-offset-2">How we handle your data</a>
+          No account. <a href="#privacy" className="py-3 underline underline-offset-2">How we handle your data</a>
         </p>
       </div>
     </div>

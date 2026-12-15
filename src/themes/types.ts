@@ -19,6 +19,8 @@ export interface ThemeProps {
   goals: BoardGoal[]
   size: BoardSize
   showText: boolean
+  /** Hex colour for the one-colour template (ignored by the others). */
+  accent?: string
 }
 export interface ThemeDef {
   id: string

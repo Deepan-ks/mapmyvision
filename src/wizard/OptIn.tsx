@@ -48,7 +48,7 @@ export function OptIn({ s, d }: { s: WizardState; d: (a: Action) => void; [k: st
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ok/10 text-ok"><Check /></span>
         <h2 className="text-3xl font-semibold">You are on the list</h2>
         <p className="text-slate">A confirmation will arrive on WhatsApp. You can stop it or delete your data any time.</p>
-        <a href="#privacy" className="inline-block underline underline-offset-2">Privacy and delete my data</a>
+        <a href="#privacy" className="inline-flex min-h-11 items-center underline underline-offset-2">Privacy and delete my data</a>
       </div>
     )
 

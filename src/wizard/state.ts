@@ -20,6 +20,8 @@ export interface WizardState {
   boardSecretKey: string | null
   /** Per-photo drag and zoom chosen in the Adjust step. */
   crops: Record<string, Crop>
+  /** Colour of the One Colour template (a key of ACCENTS). */
+  accent: string
 }
 
 export const initialState: WizardState = {
@@ -32,6 +34,7 @@ export const initialState: WizardState = {
   sizeKey: 'story',
   boardSecretKey: null,
   crops: {},
+  accent: 'sage',
 }
 
 /** Step order for each path lives in one place. */
@@ -52,6 +55,7 @@ export type Action =
   | { type: 'setPhotos'; ids: string[] }
   | { type: 'swapPhotos'; a: string; b: string }
   | { type: 'setTemplate'; id: string }
+  | { type: 'setAccent'; key: string }
   | { type: 'setSize'; key: BoardSizeKey }
   | { type: 'setCrop'; id: string; crop: Crop }
   | { type: 'resetCrop'; id: string }
@@ -104,6 +108,8 @@ export function reducer(s: WizardState, a: Action): WizardState {
       delete crops[a.id]
       return { ...s, crops }
     }
+    case 'setAccent':
+      return { ...s, accent: a.key }
     case 'setTemplate':
       return { ...s, templateId: a.id }
     case 'setSize':

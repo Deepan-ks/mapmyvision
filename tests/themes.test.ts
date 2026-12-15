@@ -82,3 +82,16 @@ describe('swapPhotos', () => {
     expect(reducer(s, { type: 'swapPhotos', a: 'a', b: 'a' })).toBe(s)
   })
 })
+
+import { accentHex, ACCENTS, mix } from '../src/lib/colour'
+describe('colour helpers', () => {
+  it('mix goes from the colour to the target', () => {
+    expect(mix('#000000', '#ffffff', 0)).toBe('#000000')
+    expect(mix('#000000', '#ffffff', 1)).toBe('#ffffff')
+    expect(mix('#ff0000', '#000000', 0.5)).toBe('#800000')
+  })
+  it('unknown accent keys fall back to the default', () => {
+    expect(accentHex('nope')).toBe(ACCENTS.sage.hex)
+    expect(accentHex('ocean')).toBe(ACCENTS.ocean.hex)
+  })
+})

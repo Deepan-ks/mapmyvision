@@ -1,3 +1,4 @@
+import { ACCENTS, accentHex, type AccentKey } from '../lib/colour'
 import { useRef, useState, type ReactNode } from 'react'
 import { AREAS, MAX_AREAS, MAX_GOAL_LEN, type Action, type WizardState } from './state'
 import { MAX_PHOTOS, processPhoto } from '../lib/photoProcess'
@@ -163,14 +164,14 @@ export function Photos({ s, d }: StepProps) {
           <div key={p.id} data-testid="photo-item" className="relative aspect-square overflow-hidden rounded-print bg-mist shadow-print">
             <img src={p.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
             <span className={`absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${i === 0 ? 'bg-marigold text-ink' : 'bg-ink/70 text-white'}`}>{i === 0 ? 'Main' : i + 1}</span>
-            <button aria-label="Remove photo" onClick={() => remove(p.id)} className="press absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-ink/70 text-white">
-              <Close width={16} height={16} />
+            <button aria-label="Remove photo" onClick={() => remove(p.id)} className="press absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-white">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink/70"><Close width={16} height={16} /></span>
             </button>
             <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-ink/70 to-transparent p-1 pt-5">
-              <button aria-label="Move photo earlier" disabled={i === 0} onClick={() => d({ type: 'setPhotos', ids: moveItem(s.photoIds, i, i - 1) })} className="press flex h-8 w-8 items-center justify-center rounded-full text-white disabled:opacity-25">
+              <button aria-label="Move photo earlier" disabled={i === 0} onClick={() => d({ type: 'setPhotos', ids: moveItem(s.photoIds, i, i - 1) })} className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white disabled:opacity-25">
                 <ChevronLeft width={18} height={18} />
               </button>
-              <button aria-label="Move photo later" disabled={i === photos.length - 1} onClick={() => d({ type: 'setPhotos', ids: moveItem(s.photoIds, i, i + 1) })} className="press flex h-8 w-8 items-center justify-center rounded-full text-white disabled:opacity-25">
+              <button aria-label="Move photo later" disabled={i === photos.length - 1} onClick={() => d({ type: 'setPhotos', ids: moveItem(s.photoIds, i, i + 1) })} className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white disabled:opacity-25">
                 <ChevronRight width={18} height={18} />
               </button>
             </div>
@@ -207,7 +208,7 @@ export function Template({ s, d }: StepProps) {
               onClick={() => d({ type: 'setTemplate', id: t.id })}
               className={`press w-[58%] shrink-0 snap-center rounded-sheet p-2.5 text-left sm:w-56 ${on ? 'bg-print ring-2 ring-cobalt shadow-print' : 'bg-print/60 ring-1 ring-mist'}`}
             >
-              <BoardPreview themeId={t.id} photos={withCrops(photos, s.crops)} goals={goals} sizeKey="story" showText={s.path === 'goals'} />
+              <BoardPreview themeId={t.id} photos={withCrops(photos, s.crops)} goals={goals} sizeKey="story" showText={s.path === 'goals'} accent={accentHex(s.accent)} />
               <span className="mt-2 flex items-center justify-between px-1 font-semibold">
                 {t.name}
                 {on && <Check width={18} height={18} className="text-cobalt" />}
@@ -216,6 +217,27 @@ export function Template({ s, d }: StepProps) {
           )
         })}
       </div>
+      {s.templateId === 'onecolour' && (
+        <div className="space-y-2" role="group" aria-label="Board colour">
+          <p className="font-semibold">Pick your colour</p>
+          <div className="flex flex-wrap gap-3">
+            {(Object.keys(ACCENTS) as AccentKey[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                data-testid={`accent-${k}`}
+                aria-label={ACCENTS[k].name}
+                aria-pressed={s.accent === k}
+                onClick={() => d({ type: 'setAccent', key: k })}
+                className={`press flex h-12 w-12 items-center justify-center rounded-full ring-offset-2 ring-offset-lightbox ${s.accent === k ? 'ring-2 ring-ink' : ''}`}
+                style={{ background: ACCENTS[k].hex }}
+              >
+                {s.accent === k && <Check width={20} height={20} className="text-white" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </>
   )
 }

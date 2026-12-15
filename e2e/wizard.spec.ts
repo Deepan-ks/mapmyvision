@@ -306,3 +306,37 @@ for (const id of ['scrapbook', 'polaroid', 'quiet', 'lifegrid']) {
     expect(pngSize(fs.readFileSync(await dl.path()))).toEqual({ width: 1080, height: 1080 })
   })
 }
+
+test('one colour: the chosen colour tints the exported photos and survives a refresh', async ({ page }) => {
+  await page.getByTestId('path-photos').click()
+  await addFixturePhotos(page, 4)
+  await expect(page.getByTestId('photo-item')).toHaveCount(4, { timeout: 30_000 })
+  await page.getByTestId('next').click()
+  await expect(page.getByTestId('accent-sage')).toBeHidden()
+  await page.getByTestId('theme-onecolour').click()
+  await expect(page.getByTestId('accent-sage')).toBeVisible()
+  await page.getByTestId('accent-ocean').click()
+  await page.reload()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mmv:state:v1')!).accent)).toBe('ocean')
+  await page.getByTestId('theme-onecolour').click()
+  await page.getByTestId('next').click()
+  await page.getByTestId('size-square').click()
+  await page.getByTestId('next').click()
+  await page.getByTestId('next').click()
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download').click()])
+  const png = fs.readFileSync(await dl.path())
+  expect(pngSize(png)).toEqual({ width: 1080, height: 1080 })
+  // Sample the middle of the hero photo in the exported image: ocean is blue-dominant, whatever the fixture colours were.
+  const px = await page.evaluate(async (b64) => {
+    const img = new Image()
+    img.src = 'data:image/png;base64,' + b64
+    await img.decode()
+    const c = document.createElement('canvas')
+    c.width = img.width
+    c.height = img.height
+    const ctx = c.getContext('2d')!
+    ctx.drawImage(img, 0, 0)
+    return Array.from(ctx.getImageData(540, 420, 1, 1).data)
+  }, png.toString('base64'))
+  expect(px[2]).toBeGreaterThan(px[0] + 15)
+})

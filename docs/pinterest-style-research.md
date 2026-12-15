@@ -22,7 +22,7 @@ Conclusion: the style families below are well supported as common looks, but the
 | Polaroid wall | Instant-photo frames, slightly tilted, goals as handwritten captions | Built: `polaroid` |
 | Neutral minimal | Warm off-white, one hero photo, serif year, thin ruled goal list | Built: `quiet` |
 | Whole-life grid | Clean grid, goals labelled on the first photos | Built: `lifegrid` |
-| One-colour board | Everything tinted to one colour family | Not built: needs a per-photo colour tint |
+| One-colour board | Everything tinted to one colour family | Built: `onecolour` (six colours, photos tinted) |
 | Year timeline | Photos along a path from January to December | Not built: needs a custom layout |
 | Older three | Bento Grid, Editorial Magazine, Film Strip | Kept, listed after the new four |
 

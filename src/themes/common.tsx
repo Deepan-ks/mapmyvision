@@ -20,7 +20,7 @@ export const AdjustContext = createContext<AdjustContextValue | null>(null)
  * Every theme must draw photos with PhotoTile: it applies each photo's crop (drag and zoom) and is what
  * the Adjust step makes draggable.
  */
-export function PhotoTile({ photo, rect, style, rotate = 0 }: { photo: BoardPhoto; rect: Rect; style?: CSSProperties; rotate?: number }) {
+export function PhotoTile({ photo, rect, style, rotate = 0, tint }: { photo: BoardPhoto; rect: Rect; style?: CSSProperties; rotate?: number; tint?: string }) {
   const ctx = useContext(AdjustContext)
   const crop = photo.crop ?? DEFAULT_CROP
   const g = cropGeometry(rect.w, rect.h, photo.width, photo.height, crop)
@@ -101,8 +101,10 @@ export function PhotoTile({ photo, rect, style, rotate = 0 }: { photo: BoardPhot
         src={photo.url}
         alt=""
         draggable={false}
-        style={{ position: 'absolute', left: g.left, top: g.top, width: g.w, height: g.h, maxWidth: 'none', display: 'block', pointerEvents: 'none' }}
+        style={{ position: 'absolute', left: g.left, top: g.top, width: g.w, height: g.h, maxWidth: 'none', display: 'block', pointerEvents: 'none', filter: tint ? 'grayscale(1) contrast(1.08) brightness(1.08)' : undefined }}
       />
+      {/* A plain translucent layer, not a blend mode: blend modes are unreliable in the PNG export on Safari. */}
+      {tint && <div style={{ position: 'absolute', inset: 0, background: tint, opacity: 0.48, pointerEvents: 'none' }} />}
     </div>
   )
 }
