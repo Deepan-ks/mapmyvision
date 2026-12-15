@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { AREAS, MAX_AREAS, MAX_GOAL_LEN, type Action, type WizardState } from './state'
 import { MAX_PHOTOS, processPhoto } from '../lib/photoProcess'
 import { addPhoto, removePhoto } from '../lib/photoStore'
-import { usePhotos } from '../lib/usePhotos'
+import { forgetPhotoUrl, usePhotos } from '../lib/usePhotos'
 import { BOARD_SIZES, SIZE_KEYS } from '../lib/sizes'
 import { THEMES } from '../themes'
 import { Board, BoardPreview, ExportNode } from '../BoardStage'
@@ -114,6 +114,7 @@ export function Photos({ s, d }: P) {
 
   async function remove(id: string) {
     await removePhoto(id)
+    forgetPhotoUrl(id)
     d({ type: 'setPhotos', ids: s.photoIds.filter((x) => x !== id) })
   }
 

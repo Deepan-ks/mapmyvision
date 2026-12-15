@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react'
 import { canProceed, clearState, loadState, reducer, saveState, stepsFor, type StepId } from './state'
 import { clearPhotos } from '../lib/photoStore'
+import { forgetPhotoUrl } from '../lib/usePhotos'
 import { Areas, Download, Goals, Photos, Size, Template, Welcome } from './Steps'
 
 const VIEWS: Record<StepId, typeof Welcome> = { welcome: Welcome, areas: Areas, goals: Goals, photos: Photos, template: Template, size: Size, download: Download }
@@ -39,6 +40,7 @@ export function Wizard() {
 
   async function startOver() {
     await clearPhotos()
+    forgetPhotoUrl()
     clearState()
     d({ type: 'reset' })
   }
